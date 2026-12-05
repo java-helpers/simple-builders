@@ -53,7 +53,7 @@ public class MethodParameterDto implements MethodParameterDtoBuilder.With {
   /**
    * Setting name of parameter
    *
-   * @param parameterName parameter name
+   * @param parameterName name of the parameter, e.g. {@code "person"}
    */
   public void setParameterName(String parameterName) {
     this.parameterName = parameterName;

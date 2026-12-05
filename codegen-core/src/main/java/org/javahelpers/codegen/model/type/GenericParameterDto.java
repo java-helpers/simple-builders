@@ -48,7 +48,7 @@ public class GenericParameterDto implements GenericParameterDtoBuilder.With {
   /**
    * Sets the name of the generic parameter.
    *
-   * @param name the name to set (e.g., "T", "K", "V")
+   * @param name name of the generic parameter, e.g. {@code "T"}
    */
   public void setName(String name) {
     this.name = name;

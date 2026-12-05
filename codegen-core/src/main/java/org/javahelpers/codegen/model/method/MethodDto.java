@@ -80,7 +80,7 @@ public class MethodDto implements MethodDtoBuilder.With {
   /**
    * Constructor with method name and return type.
    *
-   * @param methodName the name of the method
+   * @param methodName name of the method, e.g. {@code "createPerson"}
    * @param returnType the return type of the method
    */
   public MethodDto(String methodName, TypeName returnType) {
@@ -148,7 +148,7 @@ public class MethodDto implements MethodDtoBuilder.With {
   /**
    * Setting name of method.
    *
-   * @param methodName name with type {@code java.lang.String}
+   * @param methodName name of the method, e.g. {@code "createPerson"}
    */
   public void setMethodName(String methodName) {
     this.methodName = methodName;

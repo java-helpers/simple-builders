@@ -101,6 +101,11 @@ public class GenerationTargetClassDto implements GenerationTargetClassDtoBuilder
     return typeName;
   }
 
+  /**
+   * Sets the type name of the generation target.
+   *
+   * @param typeName type name, e.g. {@code new TypeName("org.example", "PersonDtoBuilder")}
+   */
   public void setTypeName(TypeName typeName) {
     this.typeName = typeName;
   }
@@ -117,6 +122,11 @@ public class GenerationTargetClassDto implements GenerationTargetClassDtoBuilder
     return superType;
   }
 
+  /**
+   * Sets the super type of the generation target.
+   *
+   * @param superType super type, e.g. {@code TypeName.of(Number.class)}
+   */
   public void setSuperType(TypeName superType) {
     this.superType = superType;
   }
@@ -167,7 +177,8 @@ public class GenerationTargetClassDto implements GenerationTargetClassDtoBuilder
   /**
    * Adds a regular import (convenience method accepting TypeName).
    *
-   * @param typeName the type to import
+   * @param typeName type name of the generation target, e.g. {@code new TypeName("org.example",
+   *     "PersonDtoBuilder")}
    */
   public void addImport(TypeName typeName) {
     ImportStatement.forType(typeName).forEach(this::addImport);
