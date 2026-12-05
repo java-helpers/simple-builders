@@ -329,4 +329,49 @@ class RoasterMapperTest {
     assertEquals("java.util", RoasterMapper.packageNameOf("java.util.List"));
     assertEquals("", RoasterMapper.packageNameOf("List"));
   }
+
+  @Test
+  void mapAnnotation_rendersNestedAnnotationMember() {
+    AnnotationDto annotation =
+        AnnotationDtoBuilder.create()
+            .annotationType("test.anno", "OuterMeta")
+            .addMemberAnnotation(
+                "inner",
+                a -> a.annotationType("test.anno", "InnerMeta").addMemberString("text", "x"))
+            .build();
+
+    assertEquals(
+        "@OuterMeta(inner = @InnerMeta(text = \"x\"))",
+        RoasterMapper.mapAnnotation(annotation, Set.of()));
+  }
+
+  @Test
+  void mapAnnotation_rendersNestedAnnotationMemberWithTypedMembers() {
+    AnnotationDto annotation =
+        AnnotationDtoBuilder.create()
+            .annotationType("test.anno", "OuterMeta")
+            .addMemberAnnotation(
+                "inner",
+                a ->
+                    a.annotationType("test.anno", "InnerMeta")
+                        .addMemberEnum("mode", RetentionPolicy.RUNTIME))
+            .build();
+
+    assertEquals(
+        "@OuterMeta(inner = @InnerMeta(mode = RetentionPolicy.RUNTIME))",
+        RoasterMapper.mapAnnotation(annotation, Set.of()));
+  }
+
+  @Test
+  void mapAnnotation_qualifiesCollidingNestedAnnotationType() {
+    AnnotationDto annotation =
+        AnnotationDtoBuilder.create()
+            .annotationType("test.anno", "OuterMeta")
+            .addMemberAnnotation("inner", a -> a.annotationType("test.anno", "InnerMeta"))
+            .build();
+
+    assertEquals(
+        "@OuterMeta(inner = @test.anno.InnerMeta)",
+        RoasterMapper.mapAnnotation(annotation, Set.of("InnerMeta")));
+  }
 }
