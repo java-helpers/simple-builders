@@ -866,4 +866,82 @@ class RoasterCodeGeneratorTest {
         """,
         classDef);
   }
+
+  @Test
+  void rendersStaticFinalFieldAsConstant() throws Exception {
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("test", "Target")
+            .classAccessModifier(AccessModifier.PUBLIC)
+            .formattingMode(FormattingMode.NONE)
+            .classField(
+                f ->
+                    f.fieldName("DEFAULT_NAME")
+                        .fieldType(String.class)
+                        .visibility(AccessModifier.PUBLIC)
+                        .isStatic(true)
+                        .isFinal(true)
+                        .literalInitializer("\"example\""))
+            .build();
+
+    assertGeneratedSource(
+        """
+        package test;
+        public class Target {
+          public static final String DEFAULT_NAME = "example";
+        }
+        """,
+        classDef);
+  }
+
+  @Test
+  void rendersStaticNestedType() throws Exception {
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("test", "Target")
+            .classAccessModifier(AccessModifier.PUBLIC)
+            .formattingMode(FormattingMode.NONE)
+            .nestedType(
+                n ->
+                    n.typeName("Holder")
+                        .kind(NestedTypeDto.NestedTypeKind.CLASS)
+                        .visibility(AccessModifier.PUBLIC)
+                        .isStatic(true))
+            .build();
+
+    assertGeneratedSource(
+        """
+        package test;
+        public class Target {
+          public static class Holder {
+          }
+        }
+        """,
+        classDef);
+  }
+
+  @Test
+  void rendersNonStaticNestedTypeWithoutStaticModifier() throws Exception {
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("test", "Target")
+            .classAccessModifier(AccessModifier.PUBLIC)
+            .formattingMode(FormattingMode.NONE)
+            .nestedType(
+                n ->
+                    n.typeName("Holder")
+                        .kind(NestedTypeDto.NestedTypeKind.CLASS)
+                        .visibility(AccessModifier.PUBLIC))
+            .build();
+
+    assertGeneratedSource(
+        """
+        package test;
+        public class Target {
+          public class Holder {
+          }
+        }
+        """,
+        classDef);
+  }
 }

@@ -54,6 +54,15 @@ public class NestedTypeDto implements NestedTypeDtoBuilder.With {
   /** Visibility of this nested type. */
   private AccessModifier visibility = AccessModifier.PUBLIC;
 
+  /**
+   * Whether the nested type is static — only meaningful inside plain classes, since member types of
+   * interfaces, annotation types and records are implicitly static.
+   */
+  private boolean isStatic = false;
+
+  /** Whether the nested type is final — final nested types cannot be extended. */
+  private boolean isFinal = false;
+
   /** Methods to be generated in this nested type. */
   private final List<MethodDto> methods = new LinkedList<>();
 
@@ -116,6 +125,44 @@ public class NestedTypeDto implements NestedTypeDtoBuilder.With {
 
   public void setVisibility(AccessModifier visibility) {
     this.visibility = visibility;
+  }
+
+  /**
+   * Returns whether the nested type is static.
+   *
+   * @return true when static
+   */
+  public boolean isStatic() {
+    return isStatic;
+  }
+
+  /**
+   * Sets whether the nested type is static. Static nested types do not capture the outer instance —
+   * inside interfaces, annotation types and records this has no effect because member types are
+   * implicitly static there.
+   *
+   * @param isStatic true when static
+   */
+  public void setStatic(boolean isStatic) {
+    this.isStatic = isStatic;
+  }
+
+  /**
+   * Returns whether the nested type is final.
+   *
+   * @return true when final
+   */
+  public boolean isFinal() {
+    return isFinal;
+  }
+
+  /**
+   * Sets whether the nested type is final — final nested types cannot be extended.
+   *
+   * @param isFinal true when final
+   */
+  public void setFinal(boolean isFinal) {
+    this.isFinal = isFinal;
   }
 
   public List<MethodDto> getMethods() {

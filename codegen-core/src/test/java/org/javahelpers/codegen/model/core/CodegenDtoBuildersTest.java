@@ -28,7 +28,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.lang.annotation.RetentionPolicy;
 import java.util.*;
-import java.util.function.BooleanSupplier;
 import java.util.stream.Stream;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
@@ -62,15 +61,9 @@ class CodegenDtoBuildersTest {
       new MethodCodeStringPlaceholder("value", "message");
 
   @Test
-  void staticFlagAcceptsBooleanSupplier() {
-    for (boolean value : List.of(true, false)) {
-      BooleanSupplier supplier = () -> value;
-      assertEquals(
-          value,
-          MethodDtoBuilder.create().methodName("apply").isStatic(supplier).build().isStatic());
-    }
-    MethodDtoBuilder builder = MethodDtoBuilder.create();
-    assertThrows(NullPointerException.class, () -> builder.isStatic((BooleanSupplier) null));
+  void staticFlagNoArgSetsTrue() {
+    assertTrue(MethodDtoBuilder.create().methodName("apply").isStatic().build().isStatic());
+    assertFalse(MethodDtoBuilder.create().methodName("apply").build().isStatic());
   }
 
   @Test

@@ -101,7 +101,6 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  *     .sourceFieldName(() -> "example sourceFieldName")
  *     .sourceFieldName(sb -> sb.append("text"))
  *     .isStatic(true)
- *     .isStatic(() -> true)
  *     .build();
  * }</pre>
  */
@@ -403,26 +402,6 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
   }
 
   /**
-   * Sets the value for <code>isStatic</code> by invoking the provided supplier.
-   *
-   * <p>Generated from setter {@link BuilderMethodDto#setStatic(boolean) setStatic(boolean
-   * isStatic)}
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * builder.isStatic(() -> true);
-   * }</pre>
-   *
-   * @param isStaticSupplier boolean supplier for isStatic
-   * @return current instance of builder
-   */
-  public BuilderMethodDtoBuilder isStatic(BooleanSupplier isStaticSupplier) {
-    this.isStatic = changedValue(isStaticSupplier.getAsBoolean());
-    return this;
-  }
-
-  /**
    * Sets the value for <code>isStatic</code>.
    *
    * <p>Generated from setter {@link BuilderMethodDto#setStatic(boolean) setStatic(boolean
@@ -437,6 +416,24 @@ public class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethodDto> {
    * @param isStatic isStatic
    * @return current instance of builder
    */
+  /**
+   * Marks the method as static by setting <code>isStatic</code> to true.
+   *
+   * <p>Generated from setter {@link BuilderMethodDto#setStatic(boolean)}
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.isStatic();
+   * }</pre>
+   *
+   * @return current instance of builder
+   */
+  public BuilderMethodDtoBuilder isStatic() {
+    this.isStatic = changedValue(true);
+    return this;
+  }
+
   public BuilderMethodDtoBuilder isStatic(boolean isStatic) {
     this.isStatic = changedValue(isStatic);
     return this;
