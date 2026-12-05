@@ -82,6 +82,7 @@ public final class GenerationTargetValidator {
   }
 
   private void run() throws CodeGenerationException {
+    validateKindRestrictions();
     validateClassSignature();
     validateFields(target.getClassFields());
     validateConstructors(target.getConstructors());
@@ -94,6 +95,96 @@ public final class GenerationTargetValidator {
           "Invalid generation target %s:%n - %s"
               .formatted(
                   target.getTypeName().getFullQualifiedName(), String.join("\n - ", violations)));
+    }
+  }
+
+  private void validateKindRestrictions() {
+    switch (target.getKind()) {
+      case INTERFACE -> {
+        rejectIfNotEmpty(
+            target.getConstructors(),
+            "Interface '%s' declares constructors, but interfaces cannot have constructors");
+        rejectIfNotEmpty(
+            target.getClassFields(),
+            "Interface '%s' declares fields, but fields on interfaces are implicit constants"
+                + " and cannot be generated as declared");
+        rejectIfNotNull(
+            target.getSuperType(),
+            "Interface '%s' declares a super type, but interfaces can only extend interfaces"
+                + " via the interfaces list");
+      }
+      case ENUM -> {
+        rejectIfNotEmpty(
+            target.getGenerics(),
+            "Enum '%s' declares generic parameters, but enums cannot be generic");
+        rejectIfNotNull(
+            target.getSuperType(),
+            "Enum '%s' declares a super type, but enums implicitly extend java.lang.Enum");
+      }
+      case RECORD -> {
+        validateRecordComponents(target.getClassFields(), target.getTypeName().getClassName());
+        rejectIfNotNull(
+            target.getSuperType(),
+            "Record '%s' declares a super type, but records implicitly extend java.lang.Record");
+      }
+      case ANNOTATION_TYPE -> {
+        rejectIfNotEmpty(
+            target.getConstructors(),
+            "Annotation type '%s' declares constructors, but annotation types cannot have constructors");
+        rejectIfNotEmpty(
+            target.getClassFields(),
+            "Annotation type '%s' declares fields, but fields are not supported on annotation types");
+        rejectIfNotEmpty(
+            target.getGenerics(),
+            "Annotation type '%s' declares generic parameters, but annotation types cannot be generic");
+        rejectIfNotNull(
+            target.getSuperType(),
+            "Annotation type '%s' declares a super type, but annotation types cannot extend types");
+        rejectIfNotEmpty(
+            target.getInterfaces(),
+            "Annotation type '%s' declares interfaces, but annotation types cannot implement interfaces");
+      }
+      case CLASS -> {
+        // no restrictions beyond the common rules
+      }
+    }
+    validateMisplacedKindMembers();
+  }
+
+  private void rejectIfNotEmpty(java.util.Collection<?> members, String messagePattern) {
+    if (!members.isEmpty()) {
+      addViolation(messagePattern, target.getTypeName().getClassName());
+    }
+  }
+
+  private void rejectIfNotNull(Object member, String messagePattern) {
+    if (member != null) {
+      addViolation(messagePattern, target.getTypeName().getClassName());
+    }
+  }
+
+  private void validateMisplacedKindMembers() {
+    if (!target.getEnumConstants().isEmpty()) {
+      addViolation(
+          "%s '%s' declares enum constants, but generation of top-level enums is not supported yet"
+              + " — enum constants are only rendered for nested enums",
+          target.getKind(), target.getTypeName().getClassName());
+    }
+  }
+
+  /**
+   * Validates the fields of a record: they become the record components in the header, so they must
+   * not declare a literal initializer — component values are assigned through the canonical
+   * constructor.
+   */
+  private void validateRecordComponents(List<ClassFieldDto> fields, String ownerName) {
+    for (ClassFieldDto field : fields) {
+      if (field.getLiteralInitializer() != null) {
+        addViolation(
+            "Record component field '%s' of '%s' declares a literal initializer, but record"
+                + " component values are assigned through the canonical constructor",
+            field.getFieldName(), ownerName);
+      }
     }
   }
 
@@ -175,22 +266,61 @@ public final class GenerationTargetValidator {
   }
 
   private void validateNestedTypeRestrictions(NestedTypeDto nestedType, String nestedName) {
-    if (nestedType.getKind() != NestedTypeDto.NestedTypeKind.INTERFACE) {
-      return;
+    switch (nestedType.getKind()) {
+      case INTERFACE -> {
+        rejectNestedIfNotEmpty(
+            nestedType.getConstructors(),
+            "Nested interface '%s' in %s declares constructors, but interfaces cannot have constructors",
+            nestedName);
+        rejectNestedIfNotEmpty(
+            nestedType.getClassFields(),
+            "Nested interface '%s' in %s declares fields, but fields on interfaces are implicit"
+                + " constants and cannot be generated as declared",
+            nestedName);
+      }
+      case ENUM ->
+          rejectNestedIfNotEmpty(
+              nestedType.getGenericParameters(),
+              "Nested enum '%s' in %s declares generic parameters, but enums cannot be generic",
+              nestedName);
+      case RECORD -> validateRecordComponents(nestedType.getClassFields(), nestedName);
+      case ANNOTATION_TYPE -> {
+        rejectNestedIfNotEmpty(
+            nestedType.getConstructors(),
+            "Nested annotation type '%s' in %s declares constructors, but annotation types cannot"
+                + " have constructors",
+            nestedName);
+        rejectNestedIfNotEmpty(
+            nestedType.getClassFields(),
+            "Nested annotation type '%s' in %s declares fields, but fields are not supported on"
+                + " annotation types",
+            nestedName);
+        rejectNestedIfNotEmpty(
+            nestedType.getGenericParameters(),
+            "Nested annotation type '%s' in %s declares generic parameters, but annotation types"
+                + " cannot be generic",
+            nestedName);
+      }
+      case CLASS -> {
+        // no restrictions beyond the common rules
+      }
     }
-    if (!nestedType.getConstructors().isEmpty()) {
-      addViolation(
-          """
-          Nested interface '%s' in %s declares constructors, but interfaces cannot have constructors\
-          """,
-          nestedName, context);
+    validateMisplacedNestedKindMembers(nestedType, nestedName);
+  }
+
+  private void rejectNestedIfNotEmpty(
+      java.util.Collection<?> members, String messagePattern, String nestedName) {
+    if (!members.isEmpty()) {
+      addViolation(messagePattern, nestedName, context);
     }
-    if (!nestedType.getClassFields().isEmpty()) {
+  }
+
+  private void validateMisplacedNestedKindMembers(NestedTypeDto nestedType, String nestedName) {
+    if (nestedType.getKind() != NestedTypeDto.NestedTypeKind.ENUM
+        && !nestedType.getEnumConstants().isEmpty()) {
       addViolation(
-          """
-          Nested interface '%s' in %s declares fields, but fields on interfaces are implicit constants and cannot be generated as declared\
-          """,
-          nestedName, context);
+          "Nested %s '%s' in %s declares enum constants, but enum constants are only valid for enums",
+          nestedType.getKind(), nestedName, context);
     }
   }
 

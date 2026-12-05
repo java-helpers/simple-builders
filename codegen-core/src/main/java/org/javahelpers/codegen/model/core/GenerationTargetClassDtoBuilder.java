@@ -31,6 +31,7 @@ import static org.javahelpers.codegen.builders.TrackedValue.unsetValue;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
+import java.util.LinkedList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -55,10 +56,12 @@ import org.javahelpers.codegen.model.method.ConstructorDto;
 import org.javahelpers.codegen.model.method.ConstructorDtoBuilder;
 import org.javahelpers.codegen.model.method.MethodDto;
 import org.javahelpers.codegen.model.method.MethodDtoBuilder;
+import org.javahelpers.codegen.model.type.EnumConstantDto;
 import org.javahelpers.codegen.model.type.GenericParameterDto;
 import org.javahelpers.codegen.model.type.GenericParameterDtoBuilder;
 import org.javahelpers.codegen.model.type.NestedTypeDto;
 import org.javahelpers.codegen.model.type.NestedTypeDtoBuilder;
+import org.javahelpers.codegen.model.type.TypeKind;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
@@ -146,6 +149,12 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   /** Tracked value for <code>interfaces</code>: the replacement collection (not null). */
   private TrackedValue<Set<InterfaceName>> interfaces = unsetValue();
 
+  /** Kind of the generated type, defaults to CLASS on the DTO. */
+  private TypeKind kind;
+
+  /** Enum constant names — only meaningful for enum targets, exposed on the enum builder. */
+  protected final List<EnumConstantDto> enumConstants = new LinkedList<>();
+
   /** Tracked value for <code>methods</code>: the replacement collection (not null). */
   private TrackedValue<List<MethodDto>> methods = unsetValue();
 
@@ -184,6 +193,13 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
     this.nestedTypes = initialValue(instance.getNestedTypes());
     this.superType = initialValue(instance.getSuperType());
     this.typeName = initialValue(instance.getTypeName());
+    this.kind = instance.getKind();
+    for (EnumConstantDto constant : instance.getEnumConstants()) {
+      EnumConstantDto copy = new EnumConstantDto();
+      copy.setName(constant.getName());
+      constant.getArguments().forEach(copy::addArgument);
+      this.enumConstants.add(copy);
+    }
   }
 
   /**
@@ -199,6 +215,42 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
    */
   public static GenerationTargetClassDtoBuilder create() {
     return new GenerationTargetClassDtoBuilder();
+  }
+
+  /**
+   * Creates a builder for a target of kind {@link TypeKind#INTERFACE}.
+   *
+   * @return builder with kind preset to interface
+   */
+  public static GenerationTargetInterfaceDtoBuilder createInterface() {
+    return GenerationTargetInterfaceDtoBuilder.create();
+  }
+
+  /**
+   * Creates a builder for a target of kind {@link TypeKind#ENUM}.
+   *
+   * @return builder with kind preset to enum
+   */
+  public static GenerationTargetEnumDtoBuilder createEnum() {
+    return GenerationTargetEnumDtoBuilder.create();
+  }
+
+  /**
+   * Creates a builder for a target of kind {@link TypeKind#RECORD}.
+   *
+   * @return builder with kind preset to record
+   */
+  public static GenerationTargetRecordDtoBuilder createRecord() {
+    return GenerationTargetRecordDtoBuilder.create();
+  }
+
+  /**
+   * Creates a builder for a target of kind {@link TypeKind#ANNOTATION_TYPE}.
+   *
+   * @return builder with kind preset to annotation type
+   */
+  public static GenerationTargetAnnotationTypeDtoBuilder createAnnotationType() {
+    return GenerationTargetAnnotationTypeDtoBuilder.create();
   }
 
   /**
@@ -1413,6 +1465,17 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
   }
 
   /**
+   * Sets the kind of the generated type.
+   *
+   * @param kind type kind
+   * @return current instance of builder
+   */
+  public GenerationTargetClassDtoBuilder kind(TypeKind kind) {
+    this.kind = kind;
+    return this;
+  }
+
+  /**
    * Builds the configured DTO instance.
    *
    * <h4>Example:</h4>
@@ -1441,6 +1504,10 @@ public class GenerationTargetClassDtoBuilder implements IBuilderBase<GenerationT
         values -> result.getNestedTypes().addAll(Objects.requireNonNull(values)));
     this.superType.ifSet(result::setSuperType);
     this.typeName.ifSet(result::setTypeName);
+    if (kind != null) {
+      result.setKind(kind);
+    }
+    result.getEnumConstants().addAll(enumConstants);
     return result;
   }
 

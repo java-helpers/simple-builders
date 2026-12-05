@@ -35,8 +35,8 @@ import java.util.stream.Collectors;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
-import org.javahelpers.codegen.model.core.ClassFieldDto;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
+import org.javahelpers.codegen.model.core.ClassFieldDto;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
 import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.imports.ImportStatement;
@@ -231,6 +231,14 @@ public class ImportCollector {
     classDef.getNestedTypes().stream()
         .flatMap(nested -> nested.getAnnotations().stream())
         .forEach(this::addAnnotationImports);
+
+    // Add imports required by enum constant constructor arguments of nested enums
+    classDef.getNestedTypes().stream()
+        .flatMap(nested -> nested.getEnumConstants().stream())
+        .flatMap(constant -> constant.getArguments().stream())
+        .map(org.javahelpers.codegen.model.expression.ValueExpression::getReferencedType)
+        .filter(java.util.Objects::nonNull)
+        .forEach(this::addTypeImports);
 
     // Add imports required by methods of nested types (signatures, bodies, annotations)
     classDef.getNestedTypes().stream()

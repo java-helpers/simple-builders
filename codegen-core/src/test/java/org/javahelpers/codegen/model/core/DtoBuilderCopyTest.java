@@ -65,21 +65,22 @@ class DtoBuilderCopyTest {
                 .javadoc(javadoc())
                 .fieldTypeImport(String.class)
                 .build(),
-            GenerationTargetClassDtoBuilder.create()
-                .typeName("example", "Target")
-                .classAccessModifier(AccessModifier.PUBLIC)
-                .superType(Number.class)
-                .classField(f -> f.fieldName("value").fieldType(String.class))
-                .constructor(constructor())
-                .method(method())
-                .generic(generic())
-                .importStatement(String.class)
-                .nestedType(nested())
-                .classAnnotation(annotation())
-                .interfaceName(Runnable.class)
-                .classJavadoc(javadoc())
-                .formattingMode(FormattingMode.NONE)
-                .build(),
+            enumConstantMutated(
+                GenerationTargetClassDtoBuilder.create()
+                    .typeName("example", "Target")
+                    .classAccessModifier(AccessModifier.PUBLIC)
+                    .superType(Number.class)
+                    .classField(f -> f.fieldName("value").fieldType(String.class))
+                    .constructor(constructor())
+                    .method(method())
+                    .generic(generic())
+                    .importStatement(String.class)
+                    .nestedType(nested())
+                    .classAnnotation(annotation())
+                    .interfaceName(Runnable.class)
+                    .classJavadoc(javadoc())
+                    .formattingMode(FormattingMode.NONE)
+                    .build()),
             JavadocCodeBlockDtoBuilder.create()
                 .codeFormat("$value:N")
                 .codeArgument("value", "example")
@@ -218,6 +219,7 @@ class DtoBuilderCopyTest {
         .classField(f -> f.fieldName("value").fieldType(String.class))
         .constructor(constructor())
         .annotation(annotation())
+        .enumConstant("CONST")
         .build();
   }
 
@@ -285,5 +287,16 @@ class DtoBuilderCopyTest {
         }
       }
     }
+  }
+
+  /**
+   * Builder preconfigured as enum with one constant — copy fixtures need enum constants populated,
+   * which the builder API only offers on the enum builder.
+   */
+  private static GenerationTargetClassDto enumConstantMutated(GenerationTargetClassDto dto) {
+    // enum constants exist on every target DTO but are only builder-legal on enums; the copy
+    // fixtures cover the class shape, so the constant is added through the mutable DTO directly
+    dto.addEnumConstant("CONST");
+    return dto;
   }
 }

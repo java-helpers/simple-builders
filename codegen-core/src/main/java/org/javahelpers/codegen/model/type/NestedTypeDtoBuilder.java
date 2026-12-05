@@ -29,6 +29,8 @@ import static org.javahelpers.codegen.builders.TrackedValue.initialValue;
 import static org.javahelpers.codegen.builders.TrackedValue.unsetValue;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedList;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.BooleanSupplier;
@@ -42,6 +44,7 @@ import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.core.ClassFieldDto;
 import org.javahelpers.codegen.model.core.ClassFieldDtoBuilder;
+import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.method.ConstructorDto;
@@ -101,6 +104,9 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
   /** Tracked value for <code>kind</code>: kind. */
   private TrackedValue<NestedTypeDto.NestedTypeKind> kind = unsetValue();
 
+  /** Enum constant names for nested enums. */
+  private final List<EnumConstantDto> enumConstants = new LinkedList<>();
+
   /** Tracked value for <code>methods</code>: the replacement collection (not null). */
   private TrackedValue<List<MethodDto>> methods = unsetValue();
 
@@ -129,6 +135,12 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
     this.methods = initialValue(instance.getMethods());
     this.typeName = initialValue(instance.getTypeName());
     this.visibility = initialValue(instance.getVisibility());
+    for (EnumConstantDto constant : instance.getEnumConstants()) {
+      EnumConstantDto copy = new EnumConstantDto();
+      copy.setName(constant.getName());
+      constant.getArguments().forEach(copy::addArgument);
+      this.enumConstants.add(copy);
+    }
   }
 
   /**
@@ -692,7 +704,7 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
    */
   public NestedTypeDtoBuilder genericParameterWithUpperBound(String name, Class<?>... upperBounds) {
     return genericParameter(
-        name, java.util.Arrays.stream(upperBounds).map(TypeName::of).toArray(TypeName[]::new));
+        name, Arrays.stream(upperBounds).map(TypeName::of).toArray(TypeName[]::new));
   }
 
   /**
@@ -843,6 +855,54 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
   }
 
   /**
+   * Adds an enum constant by name.
+   *
+   * @param name constant name
+   * @return current instance of builder
+   */
+  public NestedTypeDtoBuilder enumConstant(String name) {
+    EnumConstantDto constant = new EnumConstantDto();
+    constant.setName(name);
+    this.enumConstants.add(constant);
+    return this;
+  }
+
+  /**
+   * Adds an enum constant with constructor arguments, e.g. {@code FAST(100)}.
+   *
+   * @param name constant name
+   * @param arguments constructor argument expressions in source syntax
+   * @return current instance of builder
+   */
+  public NestedTypeDtoBuilder enumConstant(String name, String... arguments) {
+    EnumConstantDto constant = new EnumConstantDto();
+    constant.setName(name);
+    for (String argument : arguments) {
+      constant.addArgument(argument);
+    }
+    this.enumConstants.add(constant);
+    return this;
+  }
+
+  /**
+   * Adds an enum constant with constructor arguments as value expressions — the same model as
+   * annotation members, e.g. typed class or enum constant references.
+   *
+   * @param name constant name
+   * @param arguments constructor arguments
+   * @return current instance of builder
+   */
+  public NestedTypeDtoBuilder enumConstant(String name, ValueExpression... arguments) {
+    EnumConstantDto constant = new EnumConstantDto();
+    constant.setName(name);
+    for (ValueExpression argument : arguments) {
+      constant.addArgument(argument);
+    }
+    this.enumConstants.add(constant);
+    return this;
+  }
+
+  /**
    * Builds the configured DTO instance.
    *
    * <h4>Example:</h4>
@@ -867,6 +927,7 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
     this.methods.ifSet(values -> result.getMethods().addAll(Objects.requireNonNull(values)));
     this.typeName.ifSet(result::setTypeName);
     this.visibility.ifSet(result::setVisibility);
+    result.getEnumConstants().addAll(enumConstants);
     return result;
   }
 
