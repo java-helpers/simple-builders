@@ -713,6 +713,46 @@ class BuilderProcessorTest {
     assertThat(compilation).hadWarningContaining("Using 'TieDto(java.lang.String,int)'");
   }
 
+  /** Nested and top-level types with the same simple name must not produce colliding imports. */
+  @Test
+  void nestedTopLevelSimpleNameCollisionCompiles() {
+    Compilation compilation =
+        ProcessorTestUtils.createCompiler()
+            .compile(
+                JavaFileObjects.forSourceString(
+                    "other.Outer",
+                    """
+                    package other;
+                    public class Outer { public static class Inner {} }
+                    """),
+                JavaFileObjects.forSourceString(
+                    "other2.Inner",
+                    """
+                    package other2;
+                    public class Inner {}
+                    """),
+                ProcessorTestUtils.simpleBuilderClass(
+                    "test",
+                    "CollisionDto",
+                    """
+                        private other.Outer.Inner nested;
+                        private other2.Inner topLevel;
+                        public other.Outer.Inner getNested() { return nested; }
+                        public void setNested(other.Outer.Inner nested) { this.nested = nested; }
+                        public other2.Inner getTopLevel() { return topLevel; }
+                        public void setTopLevel(other2.Inner topLevel) { this.topLevel = topLevel; }
+                    """));
+
+    assertThat(compilation).succeeded();
+    String generated = loadGeneratedSource(compilation, "CollisionDtoBuilder");
+    ProcessorAsserts.assertContaining(
+        generated,
+        "import other.Outer.Inner;",
+        "private TrackedValue<Inner> nested = unsetValue();",
+        "private TrackedValue<other2.Inner> topLevel = unsetValue();");
+    ProcessorAsserts.assertNotContaining(generated, "import other2.Inner;");
+  }
+
   /** An explicitly selected constructor does not cause a tie warning. */
   @Test
   void explicitConstructorNoTieWarning() {
