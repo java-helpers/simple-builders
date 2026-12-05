@@ -443,7 +443,13 @@ class MethodConflictResolutionTest {
     ProcessorAsserts.assertContaining(
         generatedCode,
         "public NestedListDtoBuilder value(List<List<String>> value)",
-        "public NestedListDtoBuilder value(List<String>... value)");
+        """
+        @SafeVarargs
+        public final NestedListDtoBuilder value(List<String>... value) {
+          this.value = changedValue(List.of(value));
+          return this;
+        }
+        """);
     ProcessorAsserts.assertNoDiagnosticsContaining(compilation, "Method conflict resolved");
   }
 

@@ -123,16 +123,63 @@ class BuilderProcessorTest {
   @ParameterizedTest
   @ValueSource(
       strings = {
-        "java.util.List<other.Outer<String>.Inner>",
-        "java.util.List<java.util.Set<String>>",
-        "java.util.List<java.util.List<String>>"
+        "List<other.Outer<String>.Inner>",
+        "List<java.util.Set<String>>",
+        "List<java.util.List<String>>"
       })
-  void shouldReportExistingParameterizedCollectionWarnings(String property) {
+  void shouldSuppressParameterizedCollectionWarnings(String property) {
     Compilation compilation = compileOwnerProperty(property);
     assertThat(compilation).succeeded();
-    assertThat(compilation).hadWarningCount(1);
-    assertThat(compilation)
-        .hadWarningContaining("Possible heap pollution from parameterized vararg type");
+    ProcessorAsserts.assertNoDiagnosticsContaining(
+        compilation, "Possible heap pollution from parameterized");
+    assertThat(compilation).hadWarningCount(0);
+    String generated = loadGeneratedSource(compilation, "InnerDtoBuilder");
+    if (property.contains("other.Outer")) {
+      ProcessorAsserts.assertContaining(
+          generated,
+          """
+          @SafeVarargs
+          public final InnerDtoBuilder value(other.Outer<java.lang.String>.Inner... value) {
+            this.value = changedValue(List.of(value));
+            return this;
+          }
+          """);
+    } else {
+      ProcessorAsserts.assertContaining(generated, "@SafeVarargs");
+    }
+  }
+
+  /** Type-variable varargs elements are also safe and do not cause unchecked warnings. */
+  @Test
+  void shouldSuppressTypeVariableVarargsWarning() {
+    Compilation compilation =
+        ProcessorTestUtils.createCompiler()
+            .withOptions("-Xlint:unchecked", "-Asimplebuilder.strict=true")
+            .compile(
+                ProcessorTestUtils.forSource(
+                    """
+                    package test;
+                    import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
+                    @SimpleBuilder
+                    public class GenericVarargsDto<T> {
+                      private java.util.List<T> value;
+                      public java.util.List<T> getValue() { return value; }
+                      public void setValue(java.util.List<T> value) { this.value = value; }
+                    }
+                    """));
+
+    assertThat(compilation).succeeded();
+    assertThat(compilation).hadWarningCount(0);
+    String generated = loadGeneratedSource(compilation, "GenericVarargsDtoBuilder");
+    ProcessorAsserts.assertContaining(
+        generated,
+        """
+        @SafeVarargs
+        public final GenericVarargsDtoBuilder<T> value(T... value) {
+          this.value = changedValue(List.of(value));
+          return this;
+        }
+        """);
   }
 
   private Compilation compileOwnerProperty(String property) {
@@ -145,13 +192,17 @@ class BuilderProcessorTest {
             package other;
             public class Outer<T> { public class Inner {} }
             """),
-            ProcessorTestUtils.simpleBuilderClass(
-                "test",
-                "InnerDto",
+            ProcessorTestUtils.forSource(
                 """
-                private %1$s value;
-                public %1$s getValue() { return value; }
-                public void setValue(%1$s value) { this.value = value; }
+                package test;
+                import java.util.List;
+                import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
+                @SimpleBuilder
+                public class InnerDto {
+                  private %1$s value;
+                  public %1$s getValue() { return value; }
+                  public void setValue(%1$s value) { this.value = value; }
+                }
                 """
                     .formatted(property)));
   }
@@ -4016,7 +4067,8 @@ class BuilderProcessorTest {
         contains("public SpecificCollectionsDtoBuilder hashMap(HashMap<String, String> hashMap)"),
         contains(
             "public SpecificCollectionsDtoBuilder hashMap(Supplier<HashMap<String, String>> hashMapSupplier)"),
-        contains("public SpecificCollectionsDtoBuilder hashMap(Entry<String, String>... hashMap)"),
+        contains(
+            "public final SpecificCollectionsDtoBuilder hashMap(Entry<String, String>... hashMap)"),
         contains("new HashMap<>(java.util.Map.ofEntries(hashMap))"),
         contains(
             "public SpecificCollectionsDtoBuilder hashMap(Consumer<HashMapBuilder<String, String>> hashMapBuilderConsumer)"),
@@ -4028,7 +4080,8 @@ class BuilderProcessorTest {
         contains("public SpecificCollectionsDtoBuilder treeMap(TreeMap<String, Integer> treeMap)"),
         contains(
             "public SpecificCollectionsDtoBuilder treeMap(Supplier<TreeMap<String, Integer>> treeMapSupplier)"),
-        contains("public SpecificCollectionsDtoBuilder treeMap(Entry<String, Integer>... treeMap)"),
+        contains(
+            "public final SpecificCollectionsDtoBuilder treeMap(Entry<String, Integer>... treeMap)"),
         contains("new TreeMap<>(java.util.Map.ofEntries(treeMap))"),
         // TreeMap consumer method may not be generated - checking what's available
         contains("new HashMap<>(builder.build())"));

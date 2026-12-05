@@ -31,6 +31,7 @@ import java.util.Locale;
 import java.util.Optional;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
+import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.type.GenericParameterDto;
 import org.javahelpers.codegen.model.type.TypeName;
@@ -50,6 +51,9 @@ public class MethodDto implements MethodDtoBuilder.With {
 
   /** Whether the method is static. */
   private boolean isStatic = false;
+
+  /** Whether the method is final. */
+  private boolean isFinal = false;
 
   /** Name of method. */
   private String methodName;
@@ -227,6 +231,24 @@ public class MethodDto implements MethodDtoBuilder.With {
   }
 
   /**
+   * Returns whether this method is final.
+   *
+   * @return true if the method is final
+   */
+  public boolean isFinal() {
+    return isFinal;
+  }
+
+  /**
+   * Sets whether this method is final.
+   *
+   * @param isFinal true if the method should be final
+   */
+  public void setFinal(boolean isFinal) {
+    this.isFinal = isFinal;
+  }
+
+  /**
    * Gets the return type of the method.
    *
    * @return the return type as TypeName
@@ -285,6 +307,15 @@ public class MethodDto implements MethodDtoBuilder.With {
    */
   public void addAnnotation(AnnotationDto annotation) {
     this.annotations.add(annotation);
+  }
+
+  /**
+   * Adds an annotation to this method.
+   *
+   * @param annotationType the annotation type to add
+   */
+  public void addAnnotation(Class<?> annotationType) {
+    addAnnotation(AnnotationDtoBuilder.create().annotationType(annotationType).build());
   }
 
   /**

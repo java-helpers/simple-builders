@@ -32,7 +32,9 @@ import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
 import org.javahelpers.codegen.model.type.TypeNameList;
 import org.javahelpers.codegen.model.type.TypeNameMap;
+import org.javahelpers.codegen.model.type.TypeNameNested;
 import org.javahelpers.codegen.model.type.TypeNameSet;
+import org.javahelpers.codegen.model.type.TypeNameVariable;
 import org.javahelpers.simple.builders.core.util.OrderedSets;
 import org.javahelpers.simple.builders.processor.generators.MethodGenerator;
 import org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil;
@@ -157,8 +159,20 @@ public class VarArgsHelperGenerator implements MethodGenerator {
     BuilderMethodDto method =
         MethodGeneratorUtil.createBuilderMethodForFieldWithTransform(
             field, transform, parameterType, builderType, context);
+    if (parameterType instanceof TypeNameArray arrayType
+        && requiresSafeVarargs(arrayType.getTypeOfArray())) {
+      method.addAnnotation(SafeVarargs.class);
+    }
     configureCollectionSpecifics(method, field, fieldType, context);
     return method;
+  }
+
+  private static boolean requiresSafeVarargs(TypeName type) {
+    if (type instanceof TypeNameGeneric || type instanceof TypeNameVariable) {
+      return true;
+    }
+    return type instanceof TypeNameNested nestedType
+        && requiresSafeVarargs(nestedType.getEnclosingType());
   }
 
   private static String baseExpression(TypeName fieldType) {

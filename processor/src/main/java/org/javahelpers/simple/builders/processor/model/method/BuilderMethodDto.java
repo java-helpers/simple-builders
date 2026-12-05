@@ -31,6 +31,7 @@ import java.util.Locale;
 import java.util.Optional;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
+import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.method.MethodCodeDto;
@@ -411,6 +412,15 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
    */
   public void addAnnotation(AnnotationDto annotation) {
     this.annotations.add(annotation);
+  }
+
+  /**
+   * Adds an annotation to this method.
+   *
+   * @param annotationType the annotation type to add
+   */
+  public void addAnnotation(Class<?> annotationType) {
+    addAnnotation(AnnotationDtoBuilder.create().annotationType(annotationType).build());
   }
 
   /**

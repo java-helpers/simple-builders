@@ -133,6 +133,9 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    */
   private TrackedValue<Boolean> isStatic = unsetValue();
 
+  /** Tracked value for <code>isFinal</code>: true if the method should be final. */
+  private TrackedValue<Boolean> isFinal = unsetValue();
+
   /** Empty constructor of builder for {@code org.javahelpers.codegen.model.method.MethodDto}. */
   public MethodDtoBuilder() {}
 
@@ -152,6 +155,7 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
     this.modifier = initialValueOf(instance.getModifier());
     this.parameters = initialValue(instance.getParameters());
     this.isStatic = initialValue(instance.isStatic());
+    this.isFinal = initialValue(instance.isFinal());
   }
 
   /**
@@ -490,6 +494,17 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
    */
   public MethodDtoBuilder isStatic(boolean isStatic) {
     this.isStatic = changedValue(isStatic);
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>isFinal</code>.
+   *
+   * @param isFinal true if the method should be final
+   * @return fluent builder instance
+   */
+  public MethodDtoBuilder isFinal(boolean isFinal) {
+    this.isFinal = changedValue(isFinal);
     return this;
   }
 
@@ -1111,6 +1126,7 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
     this.modifier.ifSet(result::setModifier);
     this.parameters.ifSet(values -> result.getParameters().addAll(Objects.requireNonNull(values)));
     this.isStatic.ifSet(result::setStatic);
+    this.isFinal.ifSet(result::setFinal);
     return result;
   }
 
@@ -1132,6 +1148,7 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
         .append("modifier", this.modifier)
         .append("parameters", this.parameters)
         .append("isStatic", this.isStatic)
+        .append("isFinal", this.isFinal)
         .toString();
   }
 

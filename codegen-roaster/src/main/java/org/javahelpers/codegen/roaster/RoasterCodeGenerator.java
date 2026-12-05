@@ -622,6 +622,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     } else {
       applyVisibility(method, methodDto.getModifier().orElse(null));
       method.setStatic(methodDto.isStatic());
+      method.setFinal(methodDto.isFinal());
     }
 
     addGenericDeclarations(method, methodDto.getGenericParameters(), collidingSimpleNames);

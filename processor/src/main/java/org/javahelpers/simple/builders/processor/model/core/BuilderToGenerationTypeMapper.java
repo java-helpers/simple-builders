@@ -157,6 +157,7 @@ public class BuilderToGenerationTypeMapper {
             .returnType(classMethod.getReturnType())
             .modifier(classMethod.getModifier().orElse(null))
             .isStatic(classMethod.isStatic())
+            .isFinal(requiresFinalForSafeVarargs(classMethod))
             .javadoc(configuration.shouldGenerateJavaDoc() ? buildMethodJavadoc(classMethod) : null)
             .annotations(classMethod.getAnnotations())
             .parameters(classMethod.getParameters())
@@ -188,6 +189,15 @@ public class BuilderToGenerationTypeMapper {
    * builder-level methods created by enhancers.
    */
   private record FieldMethod(BuilderFieldDto field, BuilderMethodDto method) {}
+
+  private static boolean requiresFinalForSafeVarargs(BuilderMethodDto method) {
+    return !method.isStatic()
+        && method.getAnnotations().stream()
+            .anyMatch(
+                annotation ->
+                    "java.lang.SafeVarargs"
+                        .equals(annotation.getAnnotationType().getFullQualifiedName()));
+  }
 
   private static int compareFieldMethods(FieldMethod p1, FieldMethod p2) {
     BuilderMethodDto m1 = p1.method();

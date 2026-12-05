@@ -288,7 +288,7 @@ class CustomCollectionTypeTest {
     // (extracted from Map<T, T> where T=String)
     // Note: uses imported Entry, not Map.Entry
     ProcessorAsserts.assertContaining(
-        generatedCode, "public SymmetricMapDtoBuilder data(Entry<String, String>... data)");
+        generatedCode, "public final SymmetricMapDtoBuilder data(Entry<String, String>... data)");
 
     // Should still have the basic setter with the single type parameter
     ProcessorAsserts.assertContaining(
