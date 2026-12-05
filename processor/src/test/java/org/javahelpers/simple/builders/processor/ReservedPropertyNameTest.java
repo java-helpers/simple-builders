@@ -109,7 +109,9 @@ class ReservedPropertyNameTest {
             """);
     Compilation compilation = createCompiler().compile(dto);
     String generated = loadGeneratedSource(compilation, "AlternateGetterDtoBuilder");
-    assertGenerationSucceeded(compilation, "AlternateGetterDtoBuilder", generated);
+    assertThat(compilation).succeeded();
+    assertThat(compilation)
+        .hadWarningContaining("with()/copy constructor cannot copy 1 property: sTATIC");
     assertContaining(
         generated,
         """

@@ -205,6 +205,7 @@ class SimpleBuilderForTest {
               private String name;
               private String secret;
               public Mixed() {}
+              public String getName() { return name; }
               public void setName(String name) { this.name = name; }
               void setSecret(String secret) { this.secret = secret; }
             }

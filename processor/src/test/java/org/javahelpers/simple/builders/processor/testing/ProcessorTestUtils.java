@@ -150,10 +150,7 @@ public final class ProcessorTestUtils {
    */
   public static JavaFileObject simpleBuilderClass(
       String packageName, String className, List<String> bodyLines) {
-    String[] lines = buildSourceLines(packageName, className, bodyLines);
-    String source = String.join("\n", lines);
-    String fqcn = packageName + "." + className;
-    return com.google.testing.compile.JavaFileObjects.forSourceString(fqcn, source);
+    return simpleBuilderClass(packageName, className, bodyLines, null);
   }
 
   /**
@@ -164,6 +161,41 @@ public final class ProcessorTestUtils {
   public static JavaFileObject simpleBuilderClass(
       String packageName, String className, String... bodyLines) {
     return simpleBuilderClass(packageName, className, List.of(bodyLines));
+  }
+
+  /**
+   * Creates a builder-annotated fixture with one additional imported type.
+   *
+   * @return JavaFileObject suitable for compilation testing
+   */
+  public static JavaFileObject simpleBuilderClassWithImport(
+      String packageName, String className, Class<?> importedType, String... bodyLines) {
+    return simpleBuilderClass(packageName, className, List.of(bodyLines), importedType);
+  }
+
+  private static JavaFileObject simpleBuilderClass(
+      String packageName, String className, List<String> bodyLines, Class<?> importedType) {
+    String additionalImport =
+        importedType == null ? "" : "import " + importedType.getName() + ";\n";
+    String source =
+        """
+        package %s;
+
+        import %s;
+        %s
+        @SimpleBuilder
+        public class %s {
+        %s
+        }
+        """
+            .formatted(
+                packageName,
+                org.javahelpers.simple.builders.core.annotations.SimpleBuilder.class.getName(),
+                additionalImport,
+                className,
+                String.join("\n", bodyLines));
+    return com.google.testing.compile.JavaFileObjects.forSourceString(
+        packageName + "." + className, source);
   }
 
   /**
@@ -188,32 +220,6 @@ public final class ProcessorTestUtils {
    */
   public static String loadGeneratedSource(Compilation compilation, String builderSimpleName) {
     return CodegenTestUtils.loadGeneratedSource(compilation, builderSimpleName);
-  }
-
-  private static String[] buildSourceLines(
-      String packageName, String className, List<String> bodyLines) {
-    // Build lines with imports + annotation + class skeleton
-    String[] header =
-        new String[] {
-          "package " + packageName + ";",
-          "",
-          "import "
-              + org.javahelpers.simple.builders.core.annotations.SimpleBuilder.class.getName()
-              + ";",
-          "",
-          "@SimpleBuilder",
-          "public class " + className + " {"
-        };
-
-    String[] footer = new String[] {"}"};
-
-    String[] body = bodyLines.toArray(String[]::new);
-
-    String[] lines = new String[header.length + body.length + footer.length];
-    System.arraycopy(header, 0, lines, 0, header.length);
-    System.arraycopy(body, 0, lines, header.length, body.length);
-    System.arraycopy(footer, 0, lines, header.length + body.length, footer.length);
-    return lines;
   }
 
   /**
