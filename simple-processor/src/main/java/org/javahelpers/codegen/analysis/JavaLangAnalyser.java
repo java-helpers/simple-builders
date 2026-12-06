@@ -989,4 +989,23 @@ public final class JavaLangAnalyser {
         "Enclosing-element chain of '%s' exceeds %d levels — possible cycle in the element model"
             .formatted(element.getSimpleName(), MAX_ENCLOSING_DEPTH));
   }
+
+  /**
+   * Derives the property name from a setter or getter accessor name by stripping the prefix and
+   * uncapitalizing.
+   *
+   * @param accessor the accessor method element
+   * @return the property name
+   */
+  public static String propertyNameFromAccessor(ExecutableElement accessor) {
+    String name = accessor.getSimpleName().toString();
+    if ((name.startsWith("set") || name.startsWith("get"))
+        && name.length() > 3
+        && Character.isUpperCase(name.charAt(3))) {
+      name =
+          org.apache.commons.lang3.Strings.CS.removeStart(
+              name, name.startsWith("set") ? "set" : "get");
+    }
+    return org.apache.commons.lang3.StringUtils.uncapitalize(name);
+  }
 }

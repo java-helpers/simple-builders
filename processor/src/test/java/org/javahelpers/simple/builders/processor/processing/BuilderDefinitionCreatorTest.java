@@ -59,7 +59,10 @@ class BuilderDefinitionCreatorTest {
             (roundEnv, processingEnv) -> {
               var dto = typeElement(processingEnv, "test.AccessorDto");
               return names.stream()
-                  .map(name -> BuilderDefinitionCreator.propertyNameFromAccessor(method(dto, name)))
+                  .map(
+                      name ->
+                          org.javahelpers.codegen.analysis.JavaLangAnalyser
+                              .propertyNameFromAccessor(method(dto, name)))
                   .toList();
             },
             CodegenTestUtils.forSource(
