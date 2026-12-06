@@ -44,6 +44,7 @@ import javax.lang.model.SourceVersion;
 import javax.lang.model.element.*;
 import javax.lang.model.type.DeclaredType;
 import javax.lang.model.type.TypeMirror;
+import javax.lang.model.util.ElementFilter;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
 import org.javahelpers.codegen.analysis.FieldAnnotationExtractor;
@@ -62,6 +63,7 @@ import org.javahelpers.codegen.model.method.MethodParameterDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
 import org.javahelpers.codegen.util.JavaSignatures;
+import org.javahelpers.simple.builders.core.annotations.BuilderProperty;
 import org.javahelpers.simple.builders.core.annotations.IgnoreInBuilder;
 import org.javahelpers.simple.builders.core.annotations.SimpleBuilderConstructor;
 import org.javahelpers.simple.builders.core.util.TrackedValue;
@@ -118,6 +120,7 @@ public class BuilderDefinitionCreator {
     // Track field names to resolve conflicts during field creation
     Map<String, BuilderFieldDto> fieldNameRegistry = new HashMap<>();
 
+    validateExplicitAccessorShapes(annotatedType, context);
     ExecutableElement constructor = findConstructorForBuilder(annotatedType, context);
 
     List<BuilderFieldDto> constructorFields =
@@ -127,6 +130,7 @@ public class BuilderDefinitionCreator {
     List<BuilderFieldDto> setterFields =
         extractSetterFields(annotatedType, result, context, fieldNameRegistry);
     result.addAllFields(setterFields);
+    warnAboutUnmatchedExplicitGetters(annotatedType, result, context);
 
     // Apply builder enhancers (including With interface generation)
     context.initGeneratorRegistry().enhanceBuilder(result, result.getBuildingTargetTypeName());
@@ -580,7 +584,16 @@ public class BuilderDefinitionCreator {
             .map(BuilderFieldDto::getFieldNameInBuilder)
             .collect(toSet());
 
-    List<ExecutableElement> methods = findSetterMethods(annotatedType, context);
+    List<ExecutableElement> methods = new ArrayList<>(findSetterMethods(annotatedType, context));
+    ElementFilter.methodsIn(context.getAllMembers(annotatedType)).stream()
+        .filter(method -> explicitPropertyName(method).isPresent())
+        .filter(method -> method.getParameters().size() == 1)
+        .filter(method -> method.getReturnType().getKind() == javax.lang.model.type.TypeKind.VOID)
+        .filter(method -> !methods.contains(method))
+        .forEach(methods::add);
+    validateExplicitSetters(
+        methods.stream().filter(method -> isMethodRelevantForBuilder(method, context)).toList(),
+        context);
     int processedCount = 0;
     int addedCount = 0;
     int skippedCount = 0;
@@ -591,30 +604,17 @@ public class BuilderDefinitionCreator {
 
     for (ExecutableElement mth : methods) {
       context.debugStartOperation("Analyzing method: %s", mth.toString());
-
-      if (isMethodRelevantForBuilder(mth, context)) {
-        // Extract the original field name from the setter method (before any renaming)
-        String originalFieldName = propertyNameFromAccessor(mth);
-
-        // Skip if constructor already handles this field
-        if (ctorFieldNames.contains(originalFieldName)) {
-          skippedCount++;
-          context.debug(
-              "Skipping setter field '%s' - already handled by constructor", originalFieldName);
-          continue;
-        }
-
-        Optional<BuilderFieldDto> maybeField =
-            createFieldFromSetter(mth, builderType, context, fieldNameRegistry, ctorFieldNames);
-        if (maybeField.isPresent()) {
-          processedCount++;
-          BuilderFieldDto field = maybeField.get();
-          addedCount++;
-          logFieldAddition(field, context);
-          setterFields.add(field);
-        } else {
-          skippedCount++;
-        }
+      Optional<BuilderFieldDto> maybeField =
+          extractFieldFromRelevantSetter(
+              mth, builderType, context, fieldNameRegistry, ctorFieldNames);
+      if (!isMethodRelevantForBuilder(mth, context)) {
+        skippedCount++;
+      } else if (maybeField.isPresent()) {
+        processedCount++;
+        BuilderFieldDto field = maybeField.get();
+        addedCount++;
+        logFieldAddition(field, context);
+        setterFields.add(field);
       } else {
         skippedCount++;
       }
@@ -629,6 +629,38 @@ public class BuilderDefinitionCreator {
     }
 
     return setterFields;
+  }
+
+  /**
+   * Extracts the builder field of one relevant setter, or empty when the setter is irrelevant or
+   * already handled by a constructor property.
+   */
+  private static Optional<BuilderFieldDto> extractFieldFromRelevantSetter(
+      ExecutableElement mth,
+      TypeName builderType,
+      BuilderProcessingContext context,
+      Map<String, BuilderFieldDto> fieldNameRegistry,
+      Set<String> ctorFieldNames) {
+    if (!isMethodRelevantForBuilder(mth, context)) {
+      return Optional.empty();
+    }
+    // Extract the original field name from the setter method (before any renaming)
+    String originalFieldName = explicitPropertyName(mth).orElseGet(() -> propertyNameFromAccessor(mth));
+
+    // Skip if constructor already handles this field
+    if (ctorFieldNames.contains(originalFieldName)) {
+      if (explicitPropertyName(mth).isPresent()) {
+        context.warning(
+            mth,
+            "Setter is mapped to constructor property '%s'; the constructor parameter wins",
+            originalFieldName);
+      } else {
+        context.debug(
+            "Skipping setter field '%s' - already handled by constructor", originalFieldName);
+      }
+      return Optional.empty();
+    }
+    return createFieldFromSetter(mth, builderType, context, fieldNameRegistry, ctorFieldNames);
   }
 
   /** Logs the addition of a field with its type information. */
@@ -711,6 +743,7 @@ public class BuilderDefinitionCreator {
     Optional<ExecutableElement> conventional =
         JavaLangAnalyser.findSetterForField(dtoType, fieldName, context)
             .filter(method -> isMethodRelevantForBuilder(method, context))
+            .filter(method -> isExplicitlyUnmappedOrMappedTo(method, fieldName))
             .filter(
                 method -> context.isSameType(method.getParameters().get(0).asType(), fieldType));
     if (conventional.isPresent()) {
@@ -718,6 +751,7 @@ public class BuilderDefinitionCreator {
     }
     return JavaLangAnalyser.findSetterMethods(dtoType, context).stream()
         .filter(method -> isMethodRelevantForBuilder(method, context))
+        .filter(method -> isExplicitlyUnmappedOrMappedTo(method, fieldName))
         .filter(method -> context.isSameType(method.getParameters().get(0).asType(), fieldType))
         .filter(
             method ->
@@ -727,6 +761,11 @@ public class BuilderDefinitionCreator {
         .findFirst();
   }
 
+  private static boolean isExplicitlyUnmappedOrMappedTo(
+      ExecutableElement method, String fieldName) {
+    return explicitPropertyName(method).map(fieldName::equals).orElse(true);
+  }
+
   private static Optional<BuilderFieldDto> createFieldFromSetter(
       ExecutableElement mth,
       TypeName builderType,
@@ -734,7 +773,7 @@ public class BuilderDefinitionCreator {
       Map<String, BuilderFieldDto> fieldNameRegistry,
       Set<String> ctorFieldNames) {
     String methodName = mth.getSimpleName().toString();
-    String fieldName = propertyNameFromAccessor(mth);
+    String fieldName = explicitPropertyName(mth).orElseGet(() -> propertyNameFromAccessor(mth));
 
     List<? extends VariableElement> parameters = mth.getParameters();
     if (parameters.size() != 1) {
@@ -834,7 +873,8 @@ public class BuilderDefinitionCreator {
       TypeName builderType,
       BuilderProcessingContext context,
       Map<String, BuilderFieldDto> fieldNameRegistry) {
-    String fieldName = param.getSimpleName().toString();
+    String fieldName =
+        explicitPropertyName(param).orElseGet(() -> param.getSimpleName().toString());
     // Extract javadoc from constructor parameter (if present)
     String javaDocDescription =
         JavaLangAnalyser.extractParamJavaDoc(context.getDocComment(annotatedType), param);
@@ -916,6 +956,182 @@ public class BuilderDefinitionCreator {
     return renamedFieldName;
   }
 
+  private static void validateExplicitAccessorShapes(
+      TypeElement annotatedType, BuilderProcessingContext context) {
+    for (ExecutableElement method : ElementFilter.methodsIn(context.getAllMembers(annotatedType))) {
+      if (explicitPropertyName(method).isEmpty()) {
+        continue;
+      }
+      boolean setterShape =
+          method.getParameters().size() == 1
+              && method.getReturnType().getKind() == javax.lang.model.type.TypeKind.VOID;
+      boolean getterShape = method.getParameters().isEmpty();
+      if (!setterShape
+          && (!getterShape
+              || method.getReturnType().getKind() == javax.lang.model.type.TypeKind.VOID)) {
+        context.error(
+            method,
+            "@BuilderProperty methods must be one-argument void setters or parameterless getters");
+      }
+    }
+  }
+
+  private static void validateExplicitSetters(
+      List<ExecutableElement> methods, BuilderProcessingContext context) {
+    Map<String, List<ExecutableElement>> byProperty = new HashMap<>();
+    for (ExecutableElement method : methods) {
+      explicitPropertyName(method)
+          .ifPresent(
+              name -> byProperty.computeIfAbsent(name, key -> new ArrayList<>()).add(method));
+    }
+    byProperty.forEach(
+        (name, matches) -> {
+          if (matches.size() > 1) {
+            context.error(
+                matches.get(1), "Multiple setters are mapped to builder property '%s'", name);
+          }
+        });
+  }
+
+  private static void warnAboutUnmatchedExplicitGetters(
+      TypeElement annotatedType, BuilderDefinitionDto result, BuilderProcessingContext context) {
+    Set<String> writableProperties = new HashSet<>();
+    for (BuilderFieldDto field : result.getAllFieldsForBuilder()) {
+      writableProperties.add(field.getOriginalFieldName());
+      writableProperties.add(field.getFieldNameInBuilder());
+    }
+    for (ExecutableElement method : ElementFilter.methodsIn(context.getAllMembers(annotatedType))) {
+      Optional<String> propertyName = explicitPropertyName(method);
+      if (propertyName.isPresent()
+          && method.getParameters().isEmpty()
+          && method.getReturnType().getKind() != javax.lang.model.type.TypeKind.VOID
+          && !writableProperties.contains(propertyName.get())) {
+        context.warning(
+            method,
+            "Getter is mapped to builder property '%s', but no writable property with that name exists",
+            propertyName.get());
+      }
+    }
+  }
+
+  private static Optional<String> explicitPropertyName(Element element) {
+    return Optional.ofNullable(element.getAnnotation(BuilderProperty.class))
+        .map(BuilderProperty::value)
+        .filter(StringUtils::isNotBlank);
+  }
+
+  private static Optional<ExecutableElement> findExplicitGetter(
+      TypeElement dtoType,
+      String fieldName,
+      String fieldNameInBuilder,
+      TypeMirror fieldType,
+      BuilderProcessingContext context) {
+    if (dtoType == null) {
+      return Optional.empty();
+    }
+    List<ExecutableElement> annotated =
+        ElementFilter.methodsIn(context.getAllMembers(dtoType)).stream()
+            .filter(
+                method ->
+                    explicitPropertyName(method)
+                        .filter(name -> name.equals(fieldName) || name.equals(fieldNameInBuilder))
+                        .isPresent())
+            .filter(
+                method ->
+                    !(method.getParameters().size() == 1
+                        && method.getReturnType().getKind() == javax.lang.model.type.TypeKind.VOID))
+            .toList();
+    annotated.stream()
+        .filter(method -> !method.getParameters().isEmpty())
+        .findFirst()
+        .ifPresent(
+            method ->
+                context.error(
+                    method,
+                    "Getter mapped to builder property '%s' must not declare parameters",
+                    fieldName));
+    List<ExecutableElement> matches =
+        annotated.stream().filter(method -> method.getParameters().isEmpty()).toList();
+    if (matches.size() > 1) {
+      context.error(
+          matches.get(1), "Multiple getters are mapped to builder property '%s'", fieldName);
+      return Optional.empty();
+    }
+    if (matches.size() == 1
+        && !isCompatibleGetterType(
+            resolvedReturnType(dtoType, matches.get(0), context), fieldType, context)) {
+      context.error(
+          matches.get(0),
+          "Getter mapped to builder property '%s' returns %s, expected %s or Optional<%s>",
+          fieldName,
+          resolvedReturnType(dtoType, matches.get(0), context),
+          fieldType,
+          fieldType);
+      return Optional.empty();
+    }
+    if (matches.size() == 1 && !context.isAccessibleFromGeneratedPackage(matches.get(0))) {
+      context.error(
+          matches.get(0),
+          "Getter mapped to builder property '%s' is not accessible from the builder package",
+          fieldName);
+      return Optional.empty();
+    }
+    return matches.stream().findFirst();
+  }
+
+  private static Optional<ExecutableElement> findCompatibleGetter(
+      TypeElement dtoType,
+      String fieldName,
+      TypeMirror fieldType,
+      BuilderProcessingContext context) {
+    Optional<ExecutableElement> exact =
+        JavaLangAnalyser.findGetterForField(dtoType, fieldName, fieldType, context)
+            .filter(candidate -> explicitPropertyName(candidate).isEmpty());
+    if (exact.isPresent() || dtoType == null) {
+      return exact;
+    }
+    return ElementFilter.methodsIn(context.getAllMembers(dtoType)).stream()
+        .filter(
+            candidate -> {
+              String name = candidate.getSimpleName().toString();
+              return Strings.CI.equalsAny(name, fieldName, "is" + fieldName, "get" + fieldName)
+                  && explicitPropertyName(candidate).isEmpty()
+                  && candidate.getParameters().isEmpty()
+                  && isOptionalOf(resolvedReturnType(dtoType, candidate, context), fieldType, context)
+                  && context.isAccessibleFromGeneratedPackage(candidate);
+            })
+        .sorted(
+            (left, right) ->
+                left.getSimpleName().toString().compareTo(right.getSimpleName().toString()))
+        .findFirst();
+  }
+
+  private static TypeMirror resolvedReturnType(
+      TypeElement dtoType, ExecutableElement method, BuilderProcessingContext context) {
+    // inherited generic methods must be resolved in the receiver's declared-type context,
+    // otherwise Optional<T> is compared instead of the substituted Optional<String>
+    if (dtoType != null && dtoType.asType() instanceof DeclaredType declared) {
+      return context.memberReturnType(declared, method);
+    }
+    return method.getReturnType();
+  }
+
+  private static boolean isCompatibleGetterType(
+      TypeMirror getterType, TypeMirror fieldType, BuilderProcessingContext context) {
+    return context.isSameType(getterType, fieldType)
+        || isOptionalOf(getterType, fieldType, context);
+  }
+
+  private static boolean isOptionalOf(
+      TypeMirror getterType, TypeMirror fieldType, BuilderProcessingContext context) {
+    if (!(getterType instanceof DeclaredType declaredType)
+        || declaredType.getTypeArguments().size() != 1
+        || !"java.util.Optional".equals(context.erasure(getterType).toString())) {
+      return false;
+    }
+    return context.isSameType(declaredType.getTypeArguments().get(0), fieldType);
+  }
+
   /**
    * Common method to create a BuilderFieldDto with all builder methods (setter, supplier, consumer,
    * helpers).
@@ -988,8 +1204,11 @@ public class BuilderDefinitionCreator {
     TypeElement dtoTypeElement = context.getTypeElement(dtoType);
 
     Optional<ExecutableElement> getter =
-        JavaLangAnalyser.findGetterForField(
-                dtoTypeElement, fieldNameInBuilder, fieldTypeMirror, context)
+        findExplicitGetter(dtoTypeElement, fieldName, fieldNameInBuilder, fieldTypeMirror, context)
+            .or(
+                () ->
+                    findCompatibleGetter(
+                        dtoTypeElement, fieldNameInBuilder, fieldTypeMirror, context))
             .filter(BuilderDefinitionCreator::shouldMethodBeIncludedInBuilder);
     getter.ifPresent(
         g ->
@@ -997,6 +1216,7 @@ public class BuilderDefinitionCreator {
                 GetterInfoDtoBuilder.create()
                     .getterName(g.getSimpleName().toString())
                     .deprecated(g.getAnnotation(Deprecated.class) != null)
+                    .optional(isOptionalOf(resolvedReturnType(dtoTypeElement, g, context), fieldTypeMirror, context))
                     .build()));
 
     // Check if field has non-null constraint (annotation or primitive type)

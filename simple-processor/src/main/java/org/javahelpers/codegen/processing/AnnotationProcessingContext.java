@@ -36,6 +36,8 @@ import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.Modifier;
 import javax.lang.model.element.PackageElement;
 import javax.lang.model.element.TypeElement;
+import javax.lang.model.type.DeclaredType;
+import javax.lang.model.type.ExecutableType;
 import javax.lang.model.type.TypeMirror;
 import javax.lang.model.util.Elements;
 import javax.lang.model.util.Types;
@@ -356,6 +358,19 @@ public class AnnotationProcessingContext implements TypeMappingContext {
   @Override
   public TypeMirror erasure(TypeMirror typeMirror) {
     return typeUtils.erasure(typeMirror);
+  }
+
+  /**
+   * Returns the type of a method as a member of a declared type, substituting the receiver's
+   * actual type arguments (e.g. {@code Optional<T>} becomes {@code Optional<String>} when the
+   * receiver is {@code Child extends Base<String>}).
+   *
+   * @param receiver the declared receiver type
+   * @param method the method element, possibly inherited
+   * @return the method's return type with the receiver's type arguments substituted
+   */
+  public TypeMirror memberReturnType(DeclaredType receiver, ExecutableElement method) {
+    return ((ExecutableType) typeUtils.asMemberOf(receiver, method)).getReturnType();
   }
 
   /**
