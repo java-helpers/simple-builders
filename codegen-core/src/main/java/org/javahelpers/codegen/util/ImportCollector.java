@@ -24,7 +24,10 @@
 
 package org.javahelpers.codegen.util;
 
+import java.util.AbstractSet;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -278,7 +281,7 @@ public class ImportCollector {
     if (importStatement instanceof RegularImport regularImport) {
       TypeName usedType = regularImport.getType();
       typeUsageBySimpleName
-          .computeIfAbsent(usedType.getSimpleName(), k -> new LinkedHashSet<>())
+          .computeIfAbsent(innermostSimpleName(usedType), k -> new LinkedHashSet<>())
           .add(usedType.getRawQualifiedName());
     }
     if (shouldSkipImport(importStatement)) {
@@ -392,11 +395,84 @@ public class ImportCollector {
    *
    * @return set of colliding simple names, empty if every simple name is unambiguous
    */
-  public Set<String> getCollidingSimpleNames() {
-    return typeUsageBySimpleName.entrySet().stream()
-        .filter(entry -> entry.getValue().size() > 1)
-        .map(Map.Entry::getKey)
-        .collect(Collectors.toSet());
+  public CollidingSimpleNames getCollidingSimpleNames() {
+    CollidingSimpleNames result = new CollidingSimpleNames();
+    typeUsageBySimpleName.forEach(
+        (simpleName, qualifiedNames) -> {
+          if (qualifiedNames.size() > 1) {
+            result.add(simpleName);
+            result.addWinner(
+                simpleName, qualifiedNames.stream().sorted().findFirst().orElseThrow());
+          }
+        });
+    return result;
+  }
+
+  /**
+   * Simple-name collisions with metadata about the one type that may keep using the simple name.
+   * Exactly one type can win the imported simple name; all other colliding types must be rendered
+   * fully qualified. The lexicographically first qualified name is used as a deterministic winner.
+   */
+  public static final class CollidingSimpleNames extends AbstractSet<String> {
+    private final Set<String> simpleNames = new LinkedHashSet<>();
+    private final Map<String, String> winningTypes = new HashMap<>();
+
+    /** Creates an empty collision result. */
+    public CollidingSimpleNames() {
+      // stateless construction — collisions are collected through add/addWinner
+    }
+
+    private void addWinner(String simpleName, String qualifiedName) {
+      winningTypes.put(simpleName, qualifiedName);
+    }
+
+    @Override
+    public boolean add(String simpleName) {
+      return simpleNames.add(simpleName);
+    }
+
+    @Override
+    public Iterator<String> iterator() {
+      return simpleNames.iterator();
+    }
+
+    @Override
+    public int size() {
+      return simpleNames.size();
+    }
+
+    /**
+     * Returns whether the type may use its simple name despite the collision.
+     *
+     * @param type type to check
+     * @return true for the collision winner
+     */
+    /**
+     * Whether the given type must be referenced by its full qualified name because its simple name
+     * collides and the type does not win the collision.
+     *
+     * @param type type to check
+     * @return true when full qualification is required
+     */
+    public boolean useFullQualifiedName(TypeName type) {
+      return contains(innermostSimpleName(type)) && !canUseSimpleName(type);
+    }
+
+    public boolean canUseSimpleName(TypeName type) {
+      String winner = winningTypes.get(innermostSimpleName(type));
+      return Objects.equals(winner, type.getRawQualifiedName());
+    }
+
+    @Override
+    public boolean equals(Object other) {
+      // Set-contract equality on the collision names; the winner metadata is derived state
+      return simpleNames.equals(other);
+    }
+
+    @Override
+    public int hashCode() {
+      return simpleNames.hashCode();
+    }
   }
 
   /**
@@ -419,6 +495,11 @@ public class ImportCollector {
     return getImports().stream()
         .sorted(staticFirstComparator.thenComparing(alphabeticalComparator))
         .collect(Collectors.toCollection(LinkedHashSet::new));
+  }
+
+  private static String innermostSimpleName(TypeName type) {
+    String simpleName = type.getSimpleName();
+    return StringUtils.defaultIfEmpty(StringUtils.substringAfterLast(simpleName, "."), simpleName);
   }
 
   /**

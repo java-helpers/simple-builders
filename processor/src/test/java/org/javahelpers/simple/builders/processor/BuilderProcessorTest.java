@@ -713,6 +713,123 @@ class BuilderProcessorTest {
     assertThat(compilation).hadWarningContaining("Using 'TieDto(java.lang.String,int)'");
   }
 
+  /** Nested and top-level types with the same simple name must not produce colliding imports. */
+  @Test
+  void nestedTopLevelSimpleNameCollisionCompiles() {
+    Compilation compilation =
+        ProcessorTestUtils.createCompiler()
+            .compile(
+                JavaFileObjects.forSourceString(
+                    "other.Outer",
+                    """
+                    package other;
+                    public class Outer { public static class Inner {} }
+                    """),
+                JavaFileObjects.forSourceString(
+                    "other2.Inner",
+                    """
+                    package other2;
+                    public class Inner {}
+                    """),
+                ProcessorTestUtils.simpleBuilderClass(
+                    "test",
+                    "CollisionDto",
+                    """
+                        private other.Outer.Inner nested;
+                        private other2.Inner topLevel;
+                        public other.Outer.Inner getNested() { return nested; }
+                        public void setNested(other.Outer.Inner nested) { this.nested = nested; }
+                        public other2.Inner getTopLevel() { return topLevel; }
+                        public void setTopLevel(other2.Inner topLevel) { this.topLevel = topLevel; }
+                    """));
+
+    assertThat(compilation).succeeded();
+    String generated = loadGeneratedSource(compilation, "CollisionDtoBuilder");
+    ProcessorAsserts.assertContaining(
+        generated,
+        "import other.Outer.Inner;",
+        "private TrackedValue<Inner> nested = unsetValue();",
+        "private TrackedValue<other2.Inner> topLevel = unsetValue();");
+    ProcessorAsserts.assertNotContaining(generated, "import other2.Inner;");
+  }
+
+  /** Collision-winning nested types keep generic owner arguments: no rawtype/unchecked warnings. */
+  @Test
+  void collisionWinnerWithGenericOwnerCompilesWithoutLintWarnings() {
+    Compilation compilation =
+        ProcessorTestUtils.createCompiler()
+            .withOptions("-Xlint:rawtypes", "-Xlint:unchecked")
+            .compile(
+                JavaFileObjects.forSourceString(
+                    "other.Outer",
+                    """
+                    package other;
+                    public class Outer<T> { public class Inner {} }
+                    """),
+                JavaFileObjects.forSourceString(
+                    "other2.Inner",
+                    """
+                    package other2;
+                    public class Inner {}
+                    """),
+                ProcessorTestUtils.simpleBuilderClass(
+                    "test",
+                    "GenericCollisionDto",
+                    """
+                        private other.Outer<String>.Inner nested;
+                        private other2.Inner topLevel;
+                        public other.Outer<String>.Inner getNested() { return nested; }
+                        public void setNested(other.Outer<String>.Inner nested) { this.nested = nested; }
+                        public other2.Inner getTopLevel() { return topLevel; }
+                        public void setTopLevel(other2.Inner topLevel) { this.topLevel = topLevel; }
+                    """));
+
+    assertThat(compilation).succeededWithoutWarnings();
+    String generated = loadGeneratedSource(compilation, "GenericCollisionDtoBuilder");
+    // the collision winner must keep its generic owner qualification — a raw `Inner` here would
+    // mean the owner arguments were dropped, producing the rawtype warnings this test forbids
+    ProcessorAsserts.assertContaining(generated, "Outer<String>.Inner");
+  }
+
+  /** Generic member of a generic owner keeps both argument lists when winning the collision. */
+  @Test
+  void collisionWinnerWithGenericMemberCompilesWithoutLintWarnings() {
+    Compilation compilation =
+        ProcessorTestUtils.createCompiler()
+            .withOptions("-Xlint:rawtypes", "-Xlint:unchecked")
+            .compile(
+                JavaFileObjects.forSourceString(
+                    "other.Outer",
+                    """
+                    package other;
+                    public class Outer<T> { public class Inner<E> {} }
+                    """),
+                JavaFileObjects.forSourceString(
+                    "other2.Inner",
+                    """
+                    package other2;
+                    public class Inner {}
+                    """),
+                ProcessorTestUtils.simpleBuilderClass(
+                    "test",
+                    "GenericMemberCollisionDto",
+                    """
+                        private other.Outer<String>.Inner<Integer> nested;
+                        public other.Outer<String>.Inner<Integer> getNested() { return nested; }
+                        public void setNested(other.Outer<String>.Inner<Integer> nested) { this.nested = nested; }
+                        private other2.Inner plain;
+                        public other2.Inner getPlain() { return plain; }
+                        public void setPlain(other2.Inner plain) { this.plain = plain; }
+                    """));
+
+    assertThat(compilation).succeededWithoutWarnings();
+    String generated = loadGeneratedSource(compilation, "GenericMemberCollisionDtoBuilder");
+    // both argument lists must survive: owner <String> and member <Integer> — checking only
+    // this one type usage proves the full nested qualification chain renders intact, because
+    // every other usage of the type derives from the same mapping path
+    ProcessorAsserts.assertContaining(generated, "Outer<String>.Inner<Integer>");
+  }
+
   /** An explicitly selected constructor does not cause a tie warning. */
   @Test
   void explicitConstructorNoTieWarning() {
