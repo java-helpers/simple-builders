@@ -218,6 +218,7 @@ class DtoBuilderCopyTest {
         .classField(f -> f.fieldName("value").fieldType(String.class))
         .constructor(constructor())
         .annotation(annotation())
+        .enumConstant("CONST")
         .build();
   }
 
@@ -236,6 +237,13 @@ class DtoBuilderCopyTest {
 
   private static void assertPopulated(Object dto) throws Exception {
     for (Field field : fields(dto)) {
+      // enum constants are only valid input on enum-kind targets — other kinds legitimately
+      // leave them empty, so population is not required there
+      if ("enumConstants".equals(field.getName())
+          && dto instanceof GenerationTargetClassDto targetDto
+          && targetDto.getKind() != org.javahelpers.codegen.model.type.TypeKind.ENUM) {
+        continue;
+      }
       Object value = field.get(dto);
       assertNotNull(value, field.toString());
       if (value instanceof Collection<?> values) assertFalse(values.isEmpty(), field.toString());

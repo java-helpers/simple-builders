@@ -232,6 +232,14 @@ public class ImportCollector {
         .flatMap(nested -> nested.getAnnotations().stream())
         .forEach(this::addAnnotationImports);
 
+    // Add imports required by enum constant constructor arguments of nested enums
+    classDef.getNestedTypes().stream()
+        .flatMap(nested -> nested.getEnumConstants().stream())
+        .flatMap(constant -> constant.getArguments().stream())
+        .map(org.javahelpers.codegen.model.expression.ValueExpression::getReferencedType)
+        .filter(java.util.Objects::nonNull)
+        .forEach(this::addTypeImports);
+
     // Add imports required by methods of nested types (signatures, bodies, annotations)
     classDef.getNestedTypes().stream()
         .flatMap(nested -> nested.getMethods().stream())
