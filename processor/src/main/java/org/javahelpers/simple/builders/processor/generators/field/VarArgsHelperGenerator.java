@@ -157,6 +157,7 @@ public class VarArgsHelperGenerator implements MethodGenerator {
     BuilderMethodDto method =
         MethodGeneratorUtil.createBuilderMethodForFieldWithTransform(
             field, transform, parameterType, builderType, context);
+    MethodGeneratorUtil.applySafeVarargsIfNeeded(method, parameterType);
     configureCollectionSpecifics(method, field, fieldType, context);
     return method;
   }

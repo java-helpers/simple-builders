@@ -33,6 +33,7 @@ import java.util.Set;
 import javax.lang.model.SourceVersion;
 import org.apache.commons.lang3.StringUtils;
 import org.javahelpers.codegen.CodeGenerationException;
+import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.core.ClassFieldDto;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
 import org.javahelpers.codegen.model.imports.ImportStatement;
@@ -138,6 +139,18 @@ public final class GenerationTargetValidator {
       validateParameters(method.getParameters(), "method '" + method.getMethodName() + "'");
       validateName(method.getMethodName(), "method name");
       validateGenericNames(method.getGenericParameters());
+      boolean hasSafeVarargs =
+          method.getAnnotations().stream()
+              .anyMatch(
+                  annotation ->
+                      "java.lang.SafeVarargs"
+                          .equals(annotation.getAnnotationType().getFullQualifiedName()));
+      boolean isPrivate = method.getModifier().filter(AccessModifier.PRIVATE::equals).isPresent();
+      if (hasSafeVarargs && !method.isFinal() && !method.isStatic() && !isPrivate) {
+        addViolation(
+            "Method '%s' is annotated with @SafeVarargs but is neither final, static nor private in %s",
+            method.getMethodName(), context);
+      }
       String signature = JavaSignatures.methodSignature(method, typeVariableUpperBounds);
       if (!signatures.add(signature)) {
         addViolation(

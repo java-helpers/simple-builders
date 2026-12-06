@@ -157,6 +157,7 @@ public class BuilderToGenerationTypeMapper {
             .returnType(classMethod.getReturnType())
             .modifier(classMethod.getModifier().orElse(null))
             .isStatic(classMethod.isStatic())
+            .isFinal(classMethod.isFinal())
             .javadoc(configuration.shouldGenerateJavaDoc() ? buildMethodJavadoc(classMethod) : null)
             .annotations(classMethod.getAnnotations())
             .parameters(classMethod.getParameters())

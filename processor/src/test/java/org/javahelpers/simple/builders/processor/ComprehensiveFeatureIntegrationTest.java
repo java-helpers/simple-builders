@@ -564,7 +564,8 @@ class ComprehensiveFeatureIntegrationTest {
            * @param metadata metadata
            * @return current instance of builder
            */
-          public PersonDtoBuilder metadata(Entry<String, String>... metadata) {
+          @SafeVarargs
+          public final PersonDtoBuilder metadata(Entry<String, String>... metadata) {
             this.metadata = changedValue(Map.ofEntries(metadata));
             return this;
           }
