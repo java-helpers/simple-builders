@@ -118,49 +118,14 @@ class ComprehensiveFeatureIntegrationTest {
          * <pre>{@code
          * PersonDto result = PersonDtoBuilder.create()
          *     .name("example name")
-         *     .name("Hello %s", "World")
-         *     .name(() -> "example name")
-         *     .name(sb -> sb.append("text"))
-         *     .nameUpdate(String::trim)
          *     .age(42)
-         *     .age(() -> 42)
-         *     .ageUpdate(Math::abs)
          *     .email(Optional.of("example email"))
-         *     .email("Hello %s", "World")
-         *     .email("example email")
-         *     .email(() -> Optional.of("example email"))
-         *     .email(sb -> sb.append("text"))
          *     .nicknames(List.of("example nicknames"))
-         *     .nicknames(() -> List.of("example nicknames"))
-         *     .nicknames(t -> t.add("example nicknames"))
-         *     .nicknames("example nicknames", "example nicknames")
-         *     .nicknamesUpdate(list -> list.stream().sorted().toList())
-         *     .addToNicknames("example nicknames")
          *     .tags(Set.of("example tags"))
-         *     .tags(() -> Set.of("example tags"))
-         *     .tags(t -> t.add("example tags"))
-         *     .tags("example tags", "example tags")
-         *     .tagsUpdate(TreeSet::new)
-         *     .addToTags("example tags")
          *     .metadata(Map.of("example metadata", "example metadata"))
-         *     .metadata(() -> Map.of("example metadata", "example metadata"))
-         *     .metadata(Map.entry("key", "example metadata"))
-         *     .metadataUpdate(Map::copyOf)
          *     .address(AddressDtoBuilder.create().build())
-         *     .address(() -> AddressDtoBuilder.create().build())
-         *     .address(addressDtoBuilder -> addressDtoBuilder)
          *     .previousAddresses(List.of(AddressDtoBuilder.create().build()))
-         *     .previousAddresses(() -> List.of(AddressDtoBuilder.create().build()))
-         *     .previousAddresses(t -> t.add(addressDtoBuilder -> addressDtoBuilder))
-         *     .previousAddresses(AddressDtoBuilder.create().build(), AddressDtoBuilder.create().build())
-         *     .previousAddressesUpdate(list -> list.stream().sorted().toList())
-         *     .addToPreviousAddresses(AddressDtoBuilder.create().build())
          *     .phoneNumbers(List.of("example phoneNumbers"))
-         *     .phoneNumbers(() -> List.of("example phoneNumbers"))
-         *     .phoneNumbers(t -> t.add("example phoneNumbers"))
-         *     .phoneNumbers("example phoneNumbers", "example phoneNumbers")
-         *     .phoneNumbersUpdate(list -> new LinkedList<>(list.stream().sorted().toList()))
-         *     .addToPhoneNumbers("example phoneNumbers")
          *     .build();
          * }</pre>
          */
@@ -1509,9 +1474,8 @@ class ComprehensiveFeatureIntegrationTest {
     ProcessorAsserts.assertNormalizedEquals(
         expectedCode,
         generatedCode,
-        "Generated code does not match expected. This comprehensive test ensures all features "
-            + "are correctly generated. If this fails after adding a new feature, the expectedCode "
-            + "template MUST be updated to include the new feature!");
+        """
+        Generated code does not match expected. This comprehensive test ensures all features         are correctly generated. If this fails after adding a new feature, the expectedCode         template MUST be updated to include the new feature!""");
   }
 
   /**

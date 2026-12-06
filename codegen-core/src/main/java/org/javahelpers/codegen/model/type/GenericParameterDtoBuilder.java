@@ -52,10 +52,8 @@ import org.javahelpers.codegen.builders.TrackedValue;
  *
  * <pre>{@code
  * GenericParameterDto result = GenericParameterDtoBuilder.create()
- *     .name("example name")
- *     .name("Hello %s", "World")
- *     .name(() -> "example name")
- *     .name(sb -> sb.append("text"))
+ *     .name("T")
+ *     .upperBound(Number.class)
  *     .build();
  * }</pre>
  */

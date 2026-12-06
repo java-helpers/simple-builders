@@ -65,17 +65,9 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
  *
  * <pre>{@code
  * ClassFieldDto result = ClassFieldDtoBuilder.create()
- *     .fieldName("example fieldName")
- *     .fieldName("Hello %s", "World")
- *     .fieldName(() -> "example fieldName")
- *     .fieldName(sb -> sb.append("text"))
- *     .javadoc(new JavadocDto())
- *     .javadoc(JavadocDto::new)
- *     .javadoc(javadocDtoBuilder -> javadocDtoBuilder)
- *     .literalInitializer("example literalInitializer")
- *     .literalInitializer("Hello %s", "World")
- *     .literalInitializer(() -> "example literalInitializer")
- *     .literalInitializer(sb -> sb.append("text"))
+ *     .fieldName("name")
+ *     .fieldType(String.class)
+ *     .visibility(AccessModifier.PRIVATE)
  *     .build();
  * }</pre>
  */

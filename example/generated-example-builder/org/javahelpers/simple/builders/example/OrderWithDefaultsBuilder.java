@@ -29,18 +29,8 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  * <pre>{@code
  * OrderWithDefaults result = OrderWithDefaultsBuilder.create()
  *     .id("example id")
- *     .id("Hello %s", "World")
- *     .id(() -> "example id")
- *     .id(sb -> sb.append("text"))
- *     .idUpdate(String::trim)
  *     .priority(42)
- *     .priority(() -> 42)
- *     .priorityUpdate(Math::abs)
  *     .status("example status")
- *     .status("Hello %s", "World")
- *     .status(() -> "example status")
- *     .status(sb -> sb.append("text"))
- *     .statusUpdate(String::trim)
  *     .build();
  * }</pre>
  */

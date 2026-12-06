@@ -31,25 +31,10 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  * <pre>{@code
  * PersonDto result = PersonDtoBuilder.create()
  *     .name("example name")
- *     .name("Hello %s", "World")
- *     .name(() -> "example name")
- *     .name(sb -> sb.append("text"))
- *     .nameUpdate(String::trim)
  *     .birthdate(LocalDate.now())
- *     .birthdate(() -> LocalDate.now())
- *     .birthdateUpdate(value -> value.plusDays(1))
  *     .mannschaft(new MannschaftDto())
- *     .mannschaft(MannschaftDto::new)
- *     .mannschaft(mannschaftDtoBuilder -> mannschaftDtoBuilder)
  *     .nickNames(List.of("example nickNames"))
- *     .nickNames(() -> List.of("example nickNames"))
- *     .nickNames(t -> t.add("example nickNames"))
- *     .nickNames("example nickNames", "example nickNames")
- *     .nickNamesUpdate(list -> list.stream().sorted().toList())
- *     .addToNickNames("example nickNames")
  *     .nickNames2(new String[]{"example nickNames2"})
- *     .nickNames2(() -> new String[]{"example nickNames2"})
- *     .nickNames2("example nickNames2")
  *     .build();
  * }</pre>
  */

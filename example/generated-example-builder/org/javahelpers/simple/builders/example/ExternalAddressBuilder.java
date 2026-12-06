@@ -28,20 +28,8 @@ import org.javahelpers.simple.builders.example.external.ExternalAddress;
  * <pre>{@code
  * ExternalAddress result = ExternalAddressBuilder.create()
  *     .city("example city")
- *     .city("Hello %s", "World")
- *     .city(() -> "example city")
- *     .city(sb -> sb.append("text"))
- *     .cityUpdate(String::trim)
  *     .street("example street")
- *     .street("Hello %s", "World")
- *     .street(() -> "example street")
- *     .street(sb -> sb.append("text"))
- *     .streetUpdate(String::trim)
  *     .zipCode("example zipCode")
- *     .zipCode("Hello %s", "World")
- *     .zipCode(() -> "example zipCode")
- *     .zipCode(sb -> sb.append("text"))
- *     .zipCodeUpdate(String::trim)
  *     .build();
  * }</pre>
  */

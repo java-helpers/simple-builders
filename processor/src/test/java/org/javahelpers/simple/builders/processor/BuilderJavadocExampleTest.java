@@ -61,7 +61,7 @@ class BuilderJavadocExampleTest {
   }
 
   @Test
-  void shouldGenerateClassJavadocExampleWithKitchenSinkChain() {
+  void shouldGenerateClassJavadocExampleWithFocusedChain() {
     // Given: a DTO with fields covering basic setter, supplier and list helpers
     String packageName = "test";
     String className = "BookDto";
@@ -91,29 +91,13 @@ class BuilderJavadocExampleTest {
     String generatedCode = loadGeneratedSource(compilation, builderClassName);
     assertGenerationSucceeded(compilation, builderClassName, generatedCode);
 
-    // The generated class javadoc must contain the full kitchen-sink chain,
-    // with fields in alphabetical order (pages, tags, title) and within each
-    // field the generator lines in priority order.
+    // The generated class javadoc must contain the focused chain: one representative
+    // line per field, with fields in alphabetical order (pages, tags, title).
     ProcessorAsserts.assertContaining(
         generatedCode,
         """
         * <pre>{@code
-        * BookDto result = BookDtoBuilder.create()
-        *     .pages(42)
-        *     .pages(() -> 42)
-        *     .pagesUpdate(Math::abs)
-        *     .tags(List.of("example tags"))
-        *     .tags(() -> List.of("example tags"))
-        *     .tags(t -> t.add("example tags"))
-        *     .tags("example tags", "example tags")
-        *     .tagsUpdate(list -> list.stream().sorted().toList())
-        *     .addToTags("example tags")
-        *     .title("example title")
-        *     .title("Hello %s", "World")
-        *     .title(() -> "example title")
-        *     .title(sb -> sb.append("text"))
-        *     .titleUpdate(String::trim)
-        *     .build();
+        * BookDto result = BookDtoBuilder.create().pages(42).tags(List.of("example tags")).title("example title").build();
         * }</pre>
         """);
   }
@@ -391,13 +375,7 @@ class BuilderJavadocExampleTest {
         generatedCode,
         """
         * <pre>{@code
-        * MixedDto result = MixedDtoBuilder.create()
-        *     .title("example title")
-        *     .title("Hello %s", "World")
-        *     .title(() -> "example title")
-        *     .title(sb -> sb.append("text"))
-        *     .titleUpdate(String::trim)
-        *     .build();
+        * MixedDto result = MixedDtoBuilder.create().title("example title").build();
         * }</pre>
         """);
 

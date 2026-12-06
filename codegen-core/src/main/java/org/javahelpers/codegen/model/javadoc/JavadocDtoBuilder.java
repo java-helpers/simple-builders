@@ -51,13 +51,8 @@ import org.javahelpers.codegen.builders.TrackedValue;
  *
  * <pre>{@code
  * JavadocDto result = JavadocDtoBuilder.create()
- *     .description("Rate 100%")
- *     .description("Hello %s", "World")
- *     .description(() -> "example description")
- *     .description(sb -> sb.append("text"))
- *     .exampleUsageCodeBlock(new JavadocCodeBlockDto())
- *     .exampleUsageCodeBlock(JavadocCodeBlockDto::new)
- *     .exampleUsageCodeBlock(javadocCodeBlockDtoBuilder -> javadocCodeBlockDtoBuilder)
+ *     .description("Creates configured instances of PersonDto.")
+ *     .returns("the created person DTO")
  *     .build();
  * }</pre>
  */

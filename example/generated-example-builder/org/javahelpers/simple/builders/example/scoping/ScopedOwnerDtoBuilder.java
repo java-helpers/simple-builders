@@ -29,12 +29,8 @@ import org.javahelpers.simple.builders.example.library.LibraryHelperDto;
  * <pre>{@code
  * ScopedOwnerDto result = ScopedOwnerDtoBuilder.create()
  *     .library(new LibraryHelperDto())
- *     .library(LibraryHelperDto::new)
  *     .sponsor(new SponsorDto())
- *     .sponsor(SponsorDto::new)
  *     .trusted(new TrustedHelperDto())
- *     .trusted(TrustedHelperDto::new)
- *     .trusted(trustedHelperDtoBuilder -> trustedHelperDtoBuilder)
  *     .build();
  * }</pre>
  */

@@ -30,16 +30,7 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  * <pre>{@code
  * MannschaftDto result = MannschaftDtoBuilder.create()
  *     .name("example name")
- *     .name("Hello %s", "World")
- *     .name(() -> "example name")
- *     .name(sb -> sb.append("text"))
- *     .nameUpdate(String::trim)
  *     .sponsoren(Set.of(SponsorDtoBuilder.create().build()))
- *     .sponsoren(() -> Set.of(SponsorDtoBuilder.create().build()))
- *     .sponsoren(t -> t.add(sponsorDtoBuilder -> sponsorDtoBuilder))
- *     .sponsoren(SponsorDtoBuilder.create().build(), SponsorDtoBuilder.create().build())
- *     .sponsorenUpdate(TreeSet::new)
- *     .addToSponsoren(SponsorDtoBuilder.create().build())
  *     .build();
  * }</pre>
  */

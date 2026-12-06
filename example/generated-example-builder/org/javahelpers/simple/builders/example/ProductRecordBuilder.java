@@ -28,18 +28,8 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  * <pre>{@code
  * ProductRecord result = ProductRecordBuilder.create()
  *     .name("example name")
- *     .name("Hello %s", "World")
- *     .name(() -> "example name")
- *     .name(sb -> sb.append("text"))
- *     .nameUpdate(String::trim)
  *     .price(3.14)
- *     .price(() -> 3.14)
- *     .priceUpdate(Math::abs)
  *     .category("example category")
- *     .category("Hello %s", "World")
- *     .category(() -> "example category")
- *     .category(sb -> sb.append("text"))
- *     .categoryUpdate(String::trim)
  *     .build();
  * }</pre>
  */

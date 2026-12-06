@@ -24,6 +24,7 @@
 
 package org.javahelpers.simple.builders.processor.generators.builder;
 
+import java.util.Objects;
 import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
@@ -94,21 +95,19 @@ public class ClassJavaDocEnhancer implements BuilderEnhancer {
     JavadocDto javadoc = createClassJavadoc(targetType);
     String indentionString = "    ";
 
-    // Synthesise example blocks from the fluent-chain fragments stored on methods. This keeps the
-    // per-method "builder.field(value);" example and the class-level kitchen-sink chain in sync
-    // with a single source of truth (the fragment on the BuilderMethodDto).
-    // Note: Methods are stored in BuilderFieldDto objects at this point (before
-    // finalizeDefinition).
+    // Synthesise the class-level example from the fluent-chain fragments stored on methods,
+    // using the first fragment of each field. Note: Methods are stored in BuilderFieldDto objects
+    // at this point (before finalizeDefinition).
     JavadocCodeBlockDto classExampleBlock = new JavadocCodeBlockDto();
     for (BuilderFieldDto field : builderDto.getAllFieldsForBuilder()) {
-      for (BuilderMethodDto method : field.getMethods()) {
-        String fragment = method.getExampleChainFragment();
-        if (fragment == null) {
-          continue;
-        }
-        // Class-level aggregation: indent and collect all fragments
-        classExampleBlock.append("%s.%s".formatted(indentionString, fragment));
-      }
+      // Class-level aggregation: one representative fragment per field keeps the example a
+      // realistic use-case chain instead of a catalog of all overloads
+      field.getMethods().stream()
+          .map(BuilderMethodDto::getExampleChainFragment)
+          .filter(Objects::nonNull)
+          .findFirst()
+          .ifPresent(
+              fragment -> classExampleBlock.append("%s.%s".formatted(indentionString, fragment)));
     }
 
     if (classExampleBlock.hasCode()) {

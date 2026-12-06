@@ -56,22 +56,9 @@ import org.javahelpers.codegen.model.type.TypeName;
  *
  * <pre>{@code
  * ConstructorDto result = ConstructorDtoBuilder.create()
- *     .annotations(List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
- *     .annotations(() -> List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
- *     .annotation(element -> element.annotationType(Deprecated.class))
- *     .annotation(first -> first.annotationType(Deprecated.class), second -> second.annotationType(Deprecated.class))
- *     .annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
- *     .javadoc(new JavadocDto())
- *     .javadoc(JavadocDto::new)
- *     .javadoc(javadocDtoBuilder -> javadocDtoBuilder)
- *     .methodCodeDto(new MethodCodeDto())
- *     .methodCodeDto(MethodCodeDto::new)
- *     .methodCodeDto(methodCodeDtoBuilder -> methodCodeDtoBuilder)
- *     .parameters(List.of(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build()))
- *     .parameters(() -> List.of(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build()))
- *     .parameter(element -> element.parameterName("value").parameterTypeName(String.class))
- *     .parameter(first -> first.parameterName("value").parameterTypeName(String.class), second -> second.parameterName("value").parameterTypeName(String.class))
- *     .parameter(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build())
+ *     .visibility(AccessModifier.PUBLIC)
+ *     .parameter(String.class, "name")
+ *     .code("this.name = name;")
  *     .build();
  * }</pre>
  */
