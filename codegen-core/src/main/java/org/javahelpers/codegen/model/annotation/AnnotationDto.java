@@ -102,6 +102,21 @@ public class AnnotationDto implements AnnotationDtoBuilder.With {
     this.members.put(name, member);
   }
 
+  /**
+   * Adds a nested annotation as member value, e.g. {@code inner = @InnerMeta(value = "x")}. The
+   * nested annotation type is imported during generation and its members are rendered recursively.
+   *
+   * <p>Array-valued annotation members, including repeatable holders, are unsupported (see <a
+   * href="https://github.com/java-helpers/simple-builders/issues/509">#509</a>). RAW {@code {...}}
+   * text is passed through verbatim and cannot contain nested ANNOTATION values.
+   *
+   * @param name member name
+   * @param annotation nested annotation value
+   */
+  public void addMemberAnnotation(String name, AnnotationDto annotation) {
+    this.members.put(name, new ValueExpression(annotation));
+  }
+
   @Override
   public boolean equals(Object o) {
     if (this == o) {

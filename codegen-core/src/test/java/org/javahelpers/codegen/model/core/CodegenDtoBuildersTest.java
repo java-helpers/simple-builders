@@ -379,7 +379,7 @@ class CodegenDtoBuildersTest {
     assertEquals("T", dto.getGenerics().get(0).getName());
     assertEquals(Set.of(contract), dto.getInterfaces());
     assertEquals("Factory", dto.getNestedTypes().get(0).getTypeName());
-    assertEquals(Set.of(ANNOTATION), dto.getClassAnnotations());
+    assertEquals(List.of(ANNOTATION), dto.getClassAnnotations());
     assertEquals(Set.of(IMPORT), dto.getImports());
   }
 

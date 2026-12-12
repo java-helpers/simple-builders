@@ -24,11 +24,13 @@
 
 package org.javahelpers.codegen.roaster;
 
+import static com.google.testing.compile.CompilationSubject.assertThat;
 import static org.javahelpers.codegen.testing.ProcessorAsserts.assertNormalizedEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.google.testing.compile.Compilation;
 import com.google.testing.compile.JavaFileObjects;
+import java.lang.annotation.RetentionPolicy;
 import java.util.List;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.enums.FormattingMode;
@@ -720,8 +722,7 @@ class RoasterCodeGeneratorTest {
                     public @interface Nullable {
                     }
                     """));
-    assertEquals(
-        Compilation.Status.SUCCESS, compilation.status(), compilation.diagnostics().toString());
+    assertThat(compilation).succeeded();
   }
 
   @Test
@@ -865,5 +866,140 @@ class RoasterCodeGeneratorTest {
         }
         """,
         classDef);
+  }
+
+  @Test
+  void rendersNestedAnnotationMembersWithCollectedImports() throws Exception {
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("test", "Target")
+            .classAccessModifier(AccessModifier.PUBLIC)
+            .formattingMode(FormattingMode.NONE)
+            .classAnnotation(
+                a ->
+                    a.annotationType("test.anno", "OuterMeta")
+                        .addMemberString("value", "outer")
+                        .addMemberInt("other", 1)
+                        .addMemberAnnotation(
+                            "inner",
+                            inner ->
+                                inner
+                                    .annotationType("test.anno", "InnerMeta")
+                                    .addMemberString("value", "inner")
+                                    .addMemberInt("other", 2)
+                                    .addMemberEnum("mode", RetentionPolicy.RUNTIME)
+                                    .addMemberAnnotation(
+                                        "deep",
+                                        deep ->
+                                            deep.annotationType("test.anno", "DeepMeta")
+                                                .addMemberClass("type", String.class))))
+            .build();
+
+    assertGeneratedSource(
+        """
+        package test;
+        import java.lang.annotation.RetentionPolicy;
+        import test.anno.DeepMeta;
+        import test.anno.InnerMeta;
+        import test.anno.OuterMeta;
+        @OuterMeta(value = "outer", other = 1, inner = @InnerMeta(value = "inner", other = 2, mode = RetentionPolicy.RUNTIME, deep = @DeepMeta(type = String.class)))
+        public class Target {
+        }
+        """,
+        classDef);
+  }
+
+  @Test
+  void topLevelAnnotationWithValueAndOtherMemberCompiles() throws Exception {
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("test", "Target")
+            .classAccessModifier(AccessModifier.PUBLIC)
+            .classAnnotation(
+                a ->
+                    a.annotationType("test.anno", "Meta")
+                        .addMemberString("value", "x")
+                        .addMemberInt("other", 1))
+            .build();
+
+    String source = generate(classDef).generatedSource();
+    Compilation compilation =
+        CodegenTestUtils.createCompiler()
+            .compile(
+                JavaFileObjects.forSourceString("test.Target", source),
+                JavaFileObjects.forSourceString(
+                    "test.anno.Meta",
+                    """
+                    package test.anno;
+                    public @interface Meta {
+                      String value();
+                      int other();
+                    }
+                    """));
+    assertThat(compilation).succeeded();
+  }
+
+  @Test
+  void nestedAnnotationOutputCompiles() throws Exception {
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("test", "Target")
+            .classAccessModifier(AccessModifier.PUBLIC)
+            .formattingMode(FormattingMode.NONE)
+            .classAnnotation(
+                a ->
+                    a.annotationType("test.anno", "OuterMeta")
+                        .addMemberString("value", "outer")
+                        .addMemberInt("other", 1)
+                        .addMemberAnnotation(
+                            "inner",
+                            inner ->
+                                inner
+                                    .annotationType("test.anno", "InnerMeta")
+                                    .addMemberString("value", "inner")
+                                    .addMemberInt("other", 2)
+                                    .addMemberEnum("mode", RetentionPolicy.RUNTIME)
+                                    .addMemberAnnotation(
+                                        "deep",
+                                        deep ->
+                                            deep.annotationType("test.anno", "DeepMeta")
+                                                .addMemberClass("type", String.class))))
+            .build();
+
+    String source = generate(classDef).generatedSource();
+    Compilation compilation =
+        CodegenTestUtils.createCompiler()
+            .compile(
+                JavaFileObjects.forSourceString("test.Target", source),
+                JavaFileObjects.forSourceString(
+                    "test.anno.OuterMeta",
+                    """
+                    package test.anno;
+                    public @interface OuterMeta {
+                      String value();
+                      int other();
+                      InnerMeta inner();
+                    }
+                    """),
+                JavaFileObjects.forSourceString(
+                    "test.anno.InnerMeta",
+                    """
+                    package test.anno;
+                    public @interface InnerMeta {
+                      String value();
+                      int other();
+                      java.lang.annotation.RetentionPolicy mode();
+                      DeepMeta deep();
+                    }
+                    """),
+                JavaFileObjects.forSourceString(
+                    "test.anno.DeepMeta",
+                    """
+                    package test.anno;
+                    public @interface DeepMeta {
+                      Class<?> type();
+                    }
+                    """));
+    assertThat(compilation).succeeded();
   }
 }

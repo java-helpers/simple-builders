@@ -183,6 +183,39 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
     return this;
   }
 
+  /**
+   * Adds a member with a typed value.
+   *
+   * @param key member name
+   * @param memberValue member value
+   * @return this builder
+   */
+  public AnnotationDtoBuilder member(String key, ValueExpression memberValue) {
+    Map<String, ValueExpression> newMap =
+        this.members.isSet() ? new LinkedHashMap<>(this.members.value()) : new LinkedHashMap<>();
+    newMap.put(key, memberValue);
+    this.members = changedValue(newMap);
+    return this;
+  }
+
+  /**
+   * Adds a nested annotation as member value, configured through its builder.
+   *
+   * <p>Array-valued annotation members, including repeatable holders, are unsupported (see <a
+   * href="https://github.com/java-helpers/simple-builders/issues/509">#509</a>). RAW {@code {...}}
+   * text is passed through verbatim and cannot contain nested ANNOTATION values.
+   *
+   * @param key member name
+   * @param annotationConsumer consumer configuring the nested annotation
+   * @return current instance of builder
+   */
+  public AnnotationDtoBuilder addMemberAnnotation(
+      String key, Consumer<AnnotationDtoBuilder> annotationConsumer) {
+    AnnotationDtoBuilder nested = AnnotationDtoBuilder.create();
+    annotationConsumer.accept(nested);
+    return member(key, new ValueExpression(nested.build()));
+  }
+
   private AnnotationDtoBuilder typedMember(
       String key, String value, TypeName referencedType, ValueExpression.Kind kind) {
     Map<String, ValueExpression> newMap =

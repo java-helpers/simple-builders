@@ -203,8 +203,15 @@ public final class RoasterMapper {
       AnnotationDto annotationDto, Set<String> collidingSimpleNames) {
     try {
       String annotationType = mapType(annotationDto.getAnnotationType(), collidingSimpleNames);
-      if (annotationDto.getMembers().isEmpty()) {
+      int memberCount = annotationDto.getMembers().size();
+      if (memberCount == 0) {
         return "@" + annotationType;
+      } else if (memberCount == 1 && annotationDto.getMembers().containsKey("value")) {
+        return "@"
+            + annotationType
+            + "("
+            + mapValueExpression(annotationDto.getMembers().get("value"), collidingSimpleNames)
+            + ")";
       }
       String members =
           annotationDto.getMembers().entrySet().stream()
@@ -258,6 +265,10 @@ public final class RoasterMapper {
    */
   public static String mapValueExpression(
       ValueExpression expression, Set<String> collidingSimpleNames) {
+    if (expression.getKind() == ValueExpression.Kind.ANNOTATION) {
+      // nested annotations render recursively, including their typed members
+      return mapAnnotation(expression.getAnnotation(), collidingSimpleNames);
+    }
     String value = expression.getValue();
     TypeName memberType = expression.getReferencedType();
     if (memberType != null && collidingSimpleNames.contains(memberType.getClassName())) {
@@ -270,8 +281,7 @@ public final class RoasterMapper {
   }
 
   /**
-   * Maps one annotation member to its {@code key = value} source representation (or just the value
-   * for the special member named {@code value}).
+   * Maps one annotation member to its {@code key = value} source representation.
    *
    * @param member member entry
    * @param collidingSimpleNames colliding simple type names
@@ -280,9 +290,6 @@ public final class RoasterMapper {
   public static String mapAnnotationMember(
       Map.Entry<String, ValueExpression> member, Set<String> collidingSimpleNames) {
     String value = mapAnnotationMemberValue(member, collidingSimpleNames);
-    if ("value".equals(member.getKey())) {
-      return value;
-    }
     return member.getKey() + " = " + value;
   }
 

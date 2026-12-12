@@ -29,6 +29,7 @@ import static org.javahelpers.codegen.testing.ProcessorAsserts.assertNormalizedE
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.testing.compile.Compilation;
+import com.google.testing.compile.JavaFileObjects;
 import java.io.IOException;
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
@@ -265,6 +266,58 @@ public class MinimalCodegenProcessorTest {
               .optionRegistry(ProcessorOptionRegistry.builder().verboseOption(VERBOSE).build())
               .build());
     }
+  }
+
+  @Test
+  void sourceOnlyNonRepeatableAnnotationsAreRejectedByValidator() {
+    Compilation compilation = compileSourceAnnotations(false);
+    assertThat(compilation).failed();
+    assertThat(compilation)
+        .hadErrorContaining("Duplicate non-repeatable annotation 'test.SourceTag'");
+  }
+
+  @Test
+  void sourceOnlyRepeatableAnnotationsAreAllowed() {
+    assertThat(compileSourceAnnotations(true)).succeeded();
+  }
+
+  private static Compilation compileSourceAnnotations(boolean repeatable) {
+    MinimalProcessor processor =
+        new MinimalProcessor() {
+          @Override
+          protected GenerationTargetClassDto mapToTargetSpecification(
+              MinimalTargetDefinition definition,
+              CodegenConfiguration configuration,
+              AnnotationProcessingContext ctx) {
+            var target = super.mapToTargetSpecification(definition, configuration, ctx);
+            var annotation =
+                org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder.create()
+                    .annotationType("test", "SourceTag")
+                    .build();
+            target.addClassAnnotation(annotation);
+            target.addClassAnnotation(annotation);
+            return target;
+          }
+        };
+    return CodegenTestUtils.createCompiler(processor)
+        .compile(
+            CodegenTestUtils.forSource(
+                """
+            package test;
+            import org.javahelpers.codegen.processing.MinimalCodegenProcessorTest.GenerateBuilder;
+            @GenerateBuilder
+            public class Person {}
+            """),
+            JavaFileObjects.forSourceString(
+                "test.SourceTag",
+                """
+            package test;
+            %s
+            public @interface SourceTag {}
+            @interface SourceTags { SourceTag[] value(); }
+            """
+                    .formatted(
+                        repeatable ? "@java.lang.annotation.Repeatable(SourceTags.class)" : "")));
   }
 
   @Test
