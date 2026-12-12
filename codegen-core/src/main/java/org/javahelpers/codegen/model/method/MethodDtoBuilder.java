@@ -95,7 +95,7 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
  *     .parameter(first -> first.parameterName("value").parameterTypeName(String.class), second -> second.parameterName("value").parameterTypeName(String.class))
  *     .parameter(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build())
  *     .isStatic(true)
- *     .isStatic(() -> true)
+ *     .isStatic()
  *     .build();
  * }</pre>
  */
@@ -455,23 +455,20 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   }
 
   /**
-   * Sets the value for <code>isStatic</code> by invoking the provided supplier.
+   * Marks the member as static by setting <code>isStatic</code> to true.
    *
-   * <p>Generated from setter {@link MethodDto#setStatic(boolean) setStatic(boolean isStatic)}
+   * <p>Generated from setter {@link MethodDto#setStatic(boolean)}
    *
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.isStatic(() -> true);
+   * builder.isStatic();
    * }</pre>
    *
-   * @param isStaticSupplier boolean supplier for true if the method should be static, false
-   *     otherwise
    * @return current instance of builder
    */
-  public MethodDtoBuilder isStatic(BooleanSupplier isStaticSupplier) {
-    this.isStatic = changedValue(isStaticSupplier.getAsBoolean());
-    return this;
+  public MethodDtoBuilder isStatic() {
+    return isStatic(true);
   }
 
   /**

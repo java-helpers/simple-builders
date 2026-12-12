@@ -185,9 +185,13 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
 
   private AnnotationDtoBuilder typedMember(
       String key, String value, TypeName referencedType, ValueExpression.Kind kind) {
+    return typedMember(key, new ValueExpression(value, referencedType, kind));
+  }
+
+  private AnnotationDtoBuilder typedMember(String key, ValueExpression value) {
     Map<String, ValueExpression> newMap =
         this.members.isSet() ? new LinkedHashMap<>(this.members.value()) : new LinkedHashMap<>();
-    newMap.put(key, new ValueExpression(value, referencedType, kind));
+    newMap.put(key, value);
     this.members = changedValue(newMap);
     return this;
   }
@@ -200,7 +204,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * @return this builder
    */
   public AnnotationDtoBuilder addMemberString(String key, String value) {
-    return typedMember(key, quote(value), null, ValueExpression.Kind.STRING);
+    return typedMember(key, ValueExpression.string(value));
   }
 
   /**
@@ -258,38 +262,6 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
     TypeName type = TypeName.of(constant.getDeclaringClass());
     return typedMember(
         key, type.getClassName() + "." + constant.name(), type, ValueExpression.Kind.ENUM_CONSTANT);
-  }
-
-  private static String quote(String value) {
-    StringBuilder result = new StringBuilder("\"");
-    for (int i = 0; i < value.length(); i++) {
-      char c = value.charAt(i);
-      switch (c) {
-        // backslash itself must be escaped, otherwise it would start a new escape sequence
-        case '\\' -> result.append("\\\\");
-        // double quote would terminate the string literal
-        case '\"' -> result.append("\\\"");
-        // backspace
-        case '\b' -> result.append("\\b");
-        // form feed
-        case '\f' -> result.append("\\f");
-        // newline would terminate the string literal in a single-line source
-        case '\n' -> result.append("\\n");
-        // carriage return
-        case '\r' -> result.append("\\r");
-        // tab is escaped for predictable formatting of the generated source
-        case '\t' -> result.append("\\t");
-        default -> {
-          if (c < 0x20) {
-            // remaining control characters have no shorthand escape: use unicode escape
-            result.append("\\u%04x".formatted((int) c));
-          } else {
-            result.append(c);
-          }
-        }
-      }
-    }
-    return result.append('\"').toString();
   }
 
   /**

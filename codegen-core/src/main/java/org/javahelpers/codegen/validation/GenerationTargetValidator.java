@@ -185,12 +185,16 @@ public final class GenerationTargetValidator {
           """,
           nestedName, context);
     }
-    if (!nestedType.getClassFields().isEmpty()) {
-      addViolation(
-          """
-          Nested interface '%s' in %s declares fields, but fields on interfaces are implicit constants and cannot be generated as declared\
-          """,
-          nestedName, context);
+    for (ClassFieldDto field : nestedType.getClassFields()) {
+      boolean isConstant =
+          field.isStatic() && field.isFinal() && field.getLiteralInitializer() != null;
+      if (!isConstant) {
+        addViolation(
+            """
+            Nested interface '%s' in %s declares field '%s' which is not a constant: fields on interfaces must be static, final and initialized\
+            """,
+            nestedName, context, field.getFieldName());
+      }
     }
   }
 

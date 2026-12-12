@@ -24,6 +24,9 @@
 package org.javahelpers.codegen.model.core;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
@@ -47,6 +50,8 @@ import org.javahelpers.codegen.model.type.*;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Verifies that copying a DTO into a new builder via the copy constructor preserves all state,
@@ -118,6 +123,73 @@ class DtoBuilderCopyTest {
                         assertState(source, builder.getMethod("build").invoke(fromWith));
                       }
                     }));
+  }
+
+  @Test
+  void staticFinalFlagsSurviveCopiesInBothStates() {
+    // true state: copy through constructor and With must reproduce static+final
+    ClassFieldDto staticFinal =
+        ClassFieldDtoBuilder.create()
+            .fieldName("constant")
+            .fieldType(String.class)
+            .isStatic()
+            .isFinal()
+            .build();
+    ClassFieldDto constructorCopy = new ClassFieldDtoBuilder(staticFinal).build();
+    assertTrue(constructorCopy.isStatic());
+    assertTrue(constructorCopy.isFinal());
+
+    // false state: an unset/false flag must not flip true through the copy either
+    ClassFieldDto instanceField =
+        ClassFieldDtoBuilder.create().fieldName("member").fieldType(String.class).build();
+    ClassFieldDto falseCopy = new ClassFieldDtoBuilder(instanceField).build();
+    assertFalse(falseCopy.isStatic());
+    assertFalse(falseCopy.isFinal());
+
+    // no-op copy: applying the copy constructor and building without changes must not flip any
+    // flag — the DTOs carry no equals, so state is compared field by field
+    assertEquals(staticFinal.isStatic(), constructorCopy.isStatic());
+    assertEquals(staticFinal.isFinal(), constructorCopy.isFinal());
+    assertEquals(instanceField.isStatic(), falseCopy.isStatic());
+    assertEquals(instanceField.isFinal(), falseCopy.isFinal());
+  }
+
+  @Test
+  void staticFinalFlagsSurviveCopiesOnNestedTypes() {
+    NestedTypeDto nested =
+        NestedTypeDtoBuilder.create()
+            .typeName("Member")
+            .kind(NestedTypeDto.NestedTypeKind.CLASS)
+            .isStatic()
+            .isFinal()
+            .build();
+    NestedTypeDto copy = new NestedTypeDtoBuilder(nested).build();
+    assertTrue(copy.isStatic());
+    assertTrue(copy.isFinal());
+    assertEquals(nested.isStatic(), copy.isStatic());
+    assertEquals(nested.isFinal(), copy.isFinal());
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {true, false})
+  void booleanModifierOverloadsSurviveCopies(boolean value) {
+    ClassFieldDto field =
+        ClassFieldDtoBuilder.create()
+            .fieldName("member")
+            .fieldType(String.class)
+            .isStatic(value)
+            .isFinal(value)
+            .build();
+    ClassFieldDto fieldCopy = new ClassFieldDtoBuilder(field).build();
+    assertEquals(value, fieldCopy.isStatic());
+    assertEquals(value, fieldCopy.isFinal());
+    NestedTypeDto nested =
+        NestedTypeDtoBuilder.create().typeName("Member").isStatic(value).isFinal(value).build();
+    NestedTypeDto nestedCopy = new NestedTypeDtoBuilder(nested).build();
+    assertEquals(value, nestedCopy.isStatic());
+    assertEquals(value, nestedCopy.isFinal());
+    assertEquals(
+        value, MethodDtoBuilder.create().methodName("run").isStatic(value).build().isStatic());
   }
 
   @Test

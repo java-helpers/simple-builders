@@ -82,7 +82,7 @@ class ProcessorDtoBuildersTest {
               .build()
               .deprecated());
       BuilderMethodDto method =
-          BuilderMethodDtoBuilder.create().constructorField(supplier).isStatic(supplier).build();
+          BuilderMethodDtoBuilder.create().constructorField(supplier).isStatic(value).build();
       assertEquals(value, method.isConstructorField());
       assertEquals(value, method.isStatic());
     }
@@ -95,7 +95,6 @@ class ProcessorDtoBuildersTest {
         NullPointerException.class, () -> getterBuilder.deprecated((BooleanSupplier) null));
     assertThrows(
         NullPointerException.class, () -> methodBuilder.constructorField((BooleanSupplier) null));
-    assertThrows(NullPointerException.class, () -> methodBuilder.isStatic((BooleanSupplier) null));
   }
 
   @Test

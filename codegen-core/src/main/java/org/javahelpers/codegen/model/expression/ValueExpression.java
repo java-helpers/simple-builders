@@ -109,6 +109,53 @@ public class ValueExpression {
     this.kind = java.util.Objects.requireNonNull(kind, "kind cannot be null");
   }
 
+  /**
+   * Quotes and escapes a string value as a Java string literal of kind {@link Kind#STRING}.
+   *
+   * <p>The stored value includes source-code quotes, preserving the current pre-quoted semantics.
+   * See <a href="https://github.com/java-helpers/simple-builders/issues/507">issue #507</a> for the
+   * planned {@code Kind.STRING} redesign.
+   *
+   * @param value string value without source-code quoting (not null)
+   * @return escaped and quoted string expression
+   */
+  public static ValueExpression string(String value) {
+    java.util.Objects.requireNonNull(value, "value cannot be null");
+    return new ValueExpression(quote(value), Kind.STRING);
+  }
+
+  private static String quote(String value) {
+    StringBuilder result = new StringBuilder("\"");
+    for (int i = 0; i < value.length(); i++) {
+      char c = value.charAt(i);
+      switch (c) {
+        // backslash itself must be escaped, otherwise it would start a new escape sequence
+        case '\\' -> result.append("\\\\");
+        // double quote would terminate the string literal
+        case '\"' -> result.append("\\\"");
+        // backspace
+        case '\b' -> result.append("\\b");
+        // form feed
+        case '\f' -> result.append("\\f");
+        // newline would terminate the string literal in a single-line source
+        case '\n' -> result.append("\\n");
+        // carriage return
+        case '\r' -> result.append("\\r");
+        // tab is escaped for predictable formatting of the generated source
+        case '\t' -> result.append("\\t");
+        default -> {
+          if (c < 0x20) {
+            // remaining control characters have no shorthand escape: use unicode escape
+            result.append("\\u%04x".formatted((int) c));
+          } else {
+            result.append(c);
+          }
+        }
+      }
+    }
+    return result.append('\"').toString();
+  }
+
   public String getValue() {
     return value;
   }

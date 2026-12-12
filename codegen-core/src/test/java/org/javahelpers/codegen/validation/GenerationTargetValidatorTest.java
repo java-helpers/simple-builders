@@ -31,8 +31,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.javahelpers.codegen.CodeGenerationException;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDtoBuilder;
+import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.imports.StaticImport;
-import org.javahelpers.codegen.model.type.NestedTypeDto;
+import org.javahelpers.codegen.model.type.NestedTypeDto.NestedTypeKind;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameVariable;
 import org.junit.jupiter.api.Test;
@@ -170,10 +171,8 @@ class GenerationTargetValidatorTest {
                 GenerationTargetValidator.validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
-                        .nestedType(
-                            n -> n.typeName("With").kind(NestedTypeDto.NestedTypeKind.INTERFACE))
-                        .nestedType(
-                            n -> n.typeName("With").kind(NestedTypeDto.NestedTypeKind.CLASS))
+                        .nestedType(n -> n.typeName("With").kind(NestedTypeKind.INTERFACE))
+                        .nestedType(n -> n.typeName("With").kind(NestedTypeKind.CLASS))
                         .build()));
     assertTrue(thrown.getMessage().contains("Duplicate nested type name 'With'"));
   }
@@ -187,8 +186,7 @@ class GenerationTargetValidatorTest {
                 GenerationTargetValidator.validate(
                     GenerationTargetClassDtoBuilder.create()
                         .typeName("com.example", "Target")
-                        .nestedType(
-                            n -> n.typeName("Target").kind(NestedTypeDto.NestedTypeKind.CLASS))
+                        .nestedType(n -> n.typeName("Target").kind(NestedTypeKind.CLASS))
                         .build()));
     assertTrue(thrown.getMessage().contains("collides with the target class name"));
   }
@@ -286,7 +284,7 @@ class GenerationTargetValidatorTest {
                         .nestedType(
                             n ->
                                 n.typeName("With")
-                                    .kind(NestedTypeDto.NestedTypeKind.INTERFACE)
+                                    .kind(NestedTypeKind.INTERFACE)
                                     .method(
                                         m ->
                                             m.methodName("with")
@@ -311,7 +309,7 @@ class GenerationTargetValidatorTest {
                         .nestedType(
                             n ->
                                 n.typeName("With")
-                                    .kind(NestedTypeDto.NestedTypeKind.INTERFACE)
+                                    .kind(NestedTypeKind.INTERFACE)
                                     .constructor(c -> {}))
                         .build()));
     assertTrue(thrown.getMessage().contains("cannot have constructors"));
@@ -330,10 +328,30 @@ class GenerationTargetValidatorTest {
                         .nestedType(
                             n ->
                                 n.typeName("With")
-                                    .kind(NestedTypeDto.NestedTypeKind.INTERFACE)
+                                    .kind(NestedTypeKind.INTERFACE)
                                     .classField(f -> f.fieldName("value").fieldType(String.class)))
                         .build()));
-    assertTrue(thrown.getMessage().contains("implicit constants"));
+    assertTrue(thrown.getMessage().contains("must be static, final and initialized"));
+  }
+
+  /** Constants (static, final, initialized) are legal on nested interfaces. */
+  @Test
+  void constantOnNestedInterfacePasses() throws Exception {
+    GenerationTargetValidator.validate(
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("com.example", "Target")
+            .nestedType(
+                n ->
+                    n.typeName("With")
+                        .kind(NestedTypeKind.INTERFACE)
+                        .classField(
+                            f ->
+                                f.fieldName("GREETING")
+                                    .fieldType(String.class)
+                                    .isStatic()
+                                    .isFinal()
+                                    .literalInitializer(ValueExpression.string("hi"))))
+            .build());
   }
 
   /** Nested classes may declare fields and constructors; their content is validated recursively. */
@@ -349,7 +367,7 @@ class GenerationTargetValidatorTest {
                         .nestedType(
                             n ->
                                 n.typeName("Holder")
-                                    .kind(NestedTypeDto.NestedTypeKind.CLASS)
+                                    .kind(NestedTypeKind.CLASS)
                                     .classField(f -> f.fieldName("class").fieldType(String.class)))
                         .build()));
     assertTrue(thrown.getMessage().contains("class"));
@@ -366,7 +384,7 @@ class GenerationTargetValidatorTest {
                     .nestedType(
                         n ->
                             n.typeName("Holder")
-                                .kind(NestedTypeDto.NestedTypeKind.CLASS)
+                                .kind(NestedTypeKind.CLASS)
                                 .classField(f -> f.fieldName("value").fieldType(String.class))
                                 .constructor(
                                     c ->

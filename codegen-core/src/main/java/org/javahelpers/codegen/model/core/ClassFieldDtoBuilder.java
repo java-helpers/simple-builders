@@ -84,6 +84,14 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
   /** Tracked value for <code>fieldName</code>: fieldName. */
   private TrackedValue<String> fieldName = unsetValue();
 
+  /** Tracked value for <code>isFinal</code>: true if the field should be final, false otherwise. */
+  private TrackedValue<Boolean> isFinal = unsetValue();
+
+  /**
+   * Tracked value for <code>isStatic</code>: true if the field should be static, false otherwise.
+   */
+  private TrackedValue<Boolean> isStatic = unsetValue();
+
   /** Tracked value for <code>fieldType</code>: fieldType. */
   private TrackedValue<TypeName> fieldType = unsetValue();
 
@@ -115,6 +123,8 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
     this.javadoc = initialValue(instance.getJavadoc());
     this.literalInitializer = initialValue(instance.getLiteralInitializer());
     this.visibility = initialValue(instance.getVisibility());
+    this.isStatic = initialValue(instance.isStatic());
+    this.isFinal = initialValue(instance.isFinal());
   }
 
   /**
@@ -739,6 +749,78 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
   }
 
   /**
+   * Marks the member as static by setting <code>isStatic</code> to true.
+   *
+   * <p>Generated from setter {@link ClassFieldDto#setStatic(boolean)}
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.isStatic();
+   * }</pre>
+   *
+   * @return current instance of builder
+   */
+  public ClassFieldDtoBuilder isStatic() {
+    return isStatic(true);
+  }
+
+  /**
+   * Sets the value for <code>isStatic</code>.
+   *
+   * <p>Generated from setter {@link ClassFieldDto#setStatic(boolean)}
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.isStatic(true);
+   * }</pre>
+   *
+   * @param isStatic true if the field should be static, false otherwise
+   * @return current instance of builder
+   */
+  public ClassFieldDtoBuilder isStatic(boolean isStatic) {
+    this.isStatic = changedValue(isStatic);
+    return this;
+  }
+
+  /**
+   * Marks the member as final by setting <code>isFinal</code> to true.
+   *
+   * <p>Generated from setter {@link ClassFieldDto#setFinal(boolean)}
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.isFinal();
+   * }</pre>
+   *
+   * @return current instance of builder
+   */
+  public ClassFieldDtoBuilder isFinal() {
+    return isFinal(true);
+  }
+
+  /**
+   * Sets the value for <code>isFinal</code>.
+   *
+   * <p>Generated from setter {@link ClassFieldDto#setFinal(boolean)}
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.isFinal(true);
+   * }</pre>
+   *
+   * @param isFinal true if the field should be final, false otherwise
+   * @return current instance of builder
+   */
+  public ClassFieldDtoBuilder isFinal(boolean isFinal) {
+    this.isFinal = changedValue(isFinal);
+    return this;
+  }
+
+  /**
    * Builds the configured DTO instance.
    *
    * <h4>Example:</h4>
@@ -767,6 +849,8 @@ public class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
     }
     ClassFieldDto result = new ClassFieldDto();
     this.fieldName.ifSet(result::setFieldName);
+    this.isFinal.ifSet(result::setFinal);
+    this.isStatic.ifSet(result::setStatic);
     this.fieldType.ifSet(result::setFieldType);
     this.fieldTypeImports.ifSet(
         values -> result.getFieldTypeImports().addAll(Objects.requireNonNull(values)));

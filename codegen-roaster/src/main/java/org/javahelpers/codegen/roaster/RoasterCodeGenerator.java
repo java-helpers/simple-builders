@@ -68,13 +68,16 @@ import org.javahelpers.codegen.util.ImportCollector;
 import org.javahelpers.codegen.util.JavaSignatures;
 import org.jboss.forge.roaster.Roaster;
 import org.jboss.forge.roaster.model.source.AnnotationSource;
+import org.jboss.forge.roaster.model.source.FieldHolderSource;
 import org.jboss.forge.roaster.model.source.FieldSource;
+import org.jboss.forge.roaster.model.source.FinalCapableSource;
 import org.jboss.forge.roaster.model.source.JavaClassSource;
 import org.jboss.forge.roaster.model.source.JavaInterfaceSource;
 import org.jboss.forge.roaster.model.source.JavaSource;
 import org.jboss.forge.roaster.model.source.MethodHolderSource;
 import org.jboss.forge.roaster.model.source.MethodSource;
 import org.jboss.forge.roaster.model.source.ParameterSource;
+import org.jboss.forge.roaster.model.source.StaticCapableSource;
 import org.jboss.forge.roaster.model.source.TypeVariableSource;
 
 /** Roaster-based code generator for generated source files. */
@@ -238,16 +241,29 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     }
     logger.debugStartOperation("Generating %d fields", classDef.getClassFields().size());
     for (ClassFieldDto fieldDto : classDef.getClassFields()) {
-      appendField(source, fieldDto, collidingSimpleNames);
+      appendClassField(source, fieldDto, collidingSimpleNames);
     }
     logger.debugEndOperation("Fields added: %d fields", source.getFields().size());
     performanceTracker.endPhase(PHASE_FIELDS);
   }
 
-  private void appendField(
-      JavaClassSource source, ClassFieldDto fieldDto, Set<String> collidingSimpleNames) {
+  private void appendClassField(
+      FieldHolderSource<?> source, ClassFieldDto fieldDto, Set<String> collidingSimpleNames) {
+    FieldSource<?> field = appendFieldContent(source, fieldDto, collidingSimpleNames);
+    applyVisibility(field, fieldDto.getVisibility());
+    field.setStatic(fieldDto.isStatic());
+    field.setFinal(fieldDto.isFinal());
+  }
+
+  private void appendInterfaceConstant(
+      FieldHolderSource<?> source, ClassFieldDto fieldDto, Set<String> collidingSimpleNames) {
+    appendFieldContent(source, fieldDto, collidingSimpleNames);
+  }
+
+  private FieldSource<?> appendFieldContent(
+      FieldHolderSource<?> source, ClassFieldDto fieldDto, Set<String> collidingSimpleNames) {
     String typeSource = mapType(fieldDto.getFieldType(), collidingSimpleNames);
-    FieldSource<JavaClassSource> field;
+    FieldSource<?> field;
     if (typeSource.contains("@")) {
       // Declaration form is needed for type-use annotations, but keeps qualified names literal
       // (no normalization against imports).
@@ -259,9 +275,9 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       field.setName(fieldDto.getFieldName());
       field.setType(typeSource);
     }
-    applyVisibility(field, fieldDto.getVisibility());
     applyLiteralInitializer(field, fieldDto.getLiteralInitializer(), collidingSimpleNames);
     applyJavadoc(field, fieldDto.getJavadoc(), collidingSimpleNames);
+    return field;
   }
 
   private void appendConstructors(
@@ -370,13 +386,8 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     performanceTracker.endPhase(PHASE_NESTED_TYPES);
   }
 
-  private void appendNestedType(
-      JavaClassSource source, NestedTypeDto nestedType, Set<String> collidingSimpleNames) {
-    JavaSource<?> nestedSource =
-        nestedType.getKind() == NestedTypeDto.NestedTypeKind.INTERFACE
-            ? source.addNestedType(JavaInterfaceSource.class)
-            : source.addNestedType(JavaClassSource.class);
-    nestedSource.setName(nestedType.getTypeName());
+  private void appendNestedGenerics(
+      JavaSource<?> nestedSource, NestedTypeDto nestedType, Set<String> collidingSimpleNames) {
     for (var generic : nestedType.getGenericParameters()) {
       TypeVariableSource<?> variable =
           nestedSource instanceof JavaInterfaceSource iface
@@ -389,18 +400,53 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
                 .toArray(String[]::new));
       }
     }
+  }
+
+  private void applyNestedModifiers(JavaSource<?> source, NestedTypeDto type) {
+    if (source instanceof StaticCapableSource<?> statik) {
+      statik.setStatic(type.isStatic());
+    } else if (type.isStatic()) {
+      warnUnsupportedNestedModifier(type, "static");
+    }
+    if (source instanceof FinalCapableSource<?> fin) {
+      fin.setFinal(type.isFinal());
+    } else if (type.isFinal()) {
+      warnUnsupportedNestedModifier(type, "final");
+    }
+  }
+
+  private void warnUnsupportedNestedModifier(NestedTypeDto type, String modifier) {
+    logger.warning(
+        "Nested type '%s' is declared %s, but %s types cannot be %s — modifier is not rendered",
+        type.getTypeName(), modifier, type.getKind(), modifier);
+  }
+
+  private void appendNestedType(
+      JavaClassSource source, NestedTypeDto nestedType, Set<String> collidingSimpleNames) {
+    JavaSource<?> nestedSource =
+        nestedType.getKind() == NestedTypeDto.NestedTypeKind.INTERFACE
+            ? source.addNestedType(JavaInterfaceSource.class)
+            : source.addNestedType(JavaClassSource.class);
+    nestedSource.setName(nestedType.getTypeName());
+    appendNestedGenerics(nestedSource, nestedType, collidingSimpleNames);
     applyVisibility(nestedSource, nestedType.getVisibility());
+    applyNestedModifiers(nestedSource, nestedType);
     applyAnnotations(nestedSource, nestedType.getAnnotations(), collidingSimpleNames);
     applyJavadoc(nestedSource, nestedType.getJavadoc(), collidingSimpleNames);
     boolean isInterface = nestedType.getKind() == NestedTypeDto.NestedTypeKind.INTERFACE;
     if (nestedSource instanceof JavaClassSource nestedClass) {
-      // fields and constructors are only rendered for nested classes: Java interfaces cannot
-      // declare constructors and their fields are implicitly constants
       for (ClassFieldDto fieldDto : nestedType.getClassFields()) {
-        appendField(nestedClass, fieldDto, collidingSimpleNames);
+        appendClassField(nestedClass, fieldDto, collidingSimpleNames);
       }
       for (ConstructorDto constructor : nestedType.getConstructors()) {
         appendConstructor(nestedClass, constructor, collidingSimpleNames);
+      }
+    } else if (isInterface) {
+      // interfaces cannot declare constructors; their fields are implicit constants and only
+      // validated constants reach this point
+      for (ClassFieldDto fieldDto : nestedType.getClassFields()) {
+        appendInterfaceConstant(
+            (FieldHolderSource<?>) nestedSource, fieldDto, collidingSimpleNames);
       }
     }
     for (MethodDto methodDto : nestedType.getMethods()) {
@@ -450,7 +496,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
   }
 
   private void applyLiteralInitializer(
-      FieldSource<JavaClassSource> field,
+      FieldSource<?> field,
       ValueExpression literalInitializer,
       java.util.Set<String> collidingSimpleNames) {
     if (literalInitializer != null) {
@@ -614,10 +660,13 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
           interfaceMethod
               && methodDto.getMethodCodeDto() != null
               && StringUtils.isNotBlank(methodDto.getMethodCodeDto().getCodeFormat());
-      if (hasBody) {
+      if (hasBody && !methodDto.isStatic()) {
         method.setDefault(true);
       } else {
         method.setPublic();
+      }
+      if (!interfaceMethod || hasBody) {
+        method.setStatic(methodDto.isStatic());
       }
     } else {
       applyVisibility(method, methodDto.getModifier().orElse(null));

@@ -78,6 +78,10 @@ import org.javahelpers.codegen.model.method.MethodDtoBuilder;
  *     .typeName("Hello %s", "World")
  *     .typeName(() -> "example typeName")
  *     .typeName(sb -> sb.append("text"))
+ *     .isStatic(true)
+ *     .isStatic()
+ *     .isFinal(true)
+ *     .isFinal()
  *     .build();
  * }</pre>
  */
@@ -97,6 +101,18 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
 
   /** Tracked value for <code>javadoc</code>: javadoc. */
   private TrackedValue<JavadocDto> javadoc = unsetValue();
+
+  /**
+   * Tracked value for <code>isStatic</code>: true if the nested type should be static, false
+   * otherwise.
+   */
+  private TrackedValue<Boolean> isStatic = unsetValue();
+
+  /**
+   * Tracked value for <code>isFinal</code>: true if the nested type should be final, false
+   * otherwise.
+   */
+  private TrackedValue<Boolean> isFinal = unsetValue();
 
   /** Tracked value for <code>kind</code>: kind. */
   private TrackedValue<NestedTypeDto.NestedTypeKind> kind = unsetValue();
@@ -121,6 +137,8 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
    */
   public NestedTypeDtoBuilder(NestedTypeDto instance) {
     this.genericParameters = initialValue(instance.getGenericParameters());
+    this.isStatic = initialValue(instance.isStatic());
+    this.isFinal = initialValue(instance.isFinal());
     this.annotations = initialValue(instance.getAnnotations());
     this.classFields = initialValue(instance.getClassFields());
     this.constructors = initialValue(instance.getConstructors());
@@ -843,6 +861,79 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
   }
 
   /**
+   * Marks the member as static by setting <code>isStatic</code> to true.
+   *
+   * <p>Generated from setter {@link NestedTypeDto#setStatic(boolean)}
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.isStatic();
+   * }</pre>
+   *
+   * @return current instance of builder
+   */
+  public NestedTypeDtoBuilder isStatic() {
+    return isStatic(true);
+  }
+
+  /**
+   * Sets the value for <code>isStatic</code>.
+   *
+   * <p>Generated from setter {@link NestedTypeDto#setStatic(boolean)}
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.isStatic(true);
+   * }</pre>
+   *
+   * @param isStatic true if the nested type should be static — inside interfaces and annotation
+   *     types this has no effect because member types are implicitly static
+   * @return current instance of builder
+   */
+  public NestedTypeDtoBuilder isStatic(boolean isStatic) {
+    this.isStatic = changedValue(isStatic);
+    return this;
+  }
+
+  /**
+   * Marks the member as final by setting <code>isFinal</code> to true.
+   *
+   * <p>Generated from setter {@link NestedTypeDto#setFinal(boolean)}
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.isFinal();
+   * }</pre>
+   *
+   * @return current instance of builder
+   */
+  public NestedTypeDtoBuilder isFinal() {
+    return isFinal(true);
+  }
+
+  /**
+   * Sets the value for <code>isFinal</code>.
+   *
+   * <p>Generated from setter {@link NestedTypeDto#setFinal(boolean)}
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * builder.isFinal(true);
+   * }</pre>
+   *
+   * @param isFinal true if the nested type should be final — final nested types cannot be extended
+   * @return current instance of builder
+   */
+  public NestedTypeDtoBuilder isFinal(boolean isFinal) {
+    this.isFinal = changedValue(isFinal);
+    return this;
+  }
+
+  /**
    * Builds the configured DTO instance.
    *
    * <h4>Example:</h4>
@@ -867,6 +958,8 @@ public class NestedTypeDtoBuilder implements IBuilderBase<NestedTypeDto> {
     this.methods.ifSet(values -> result.getMethods().addAll(Objects.requireNonNull(values)));
     this.typeName.ifSet(result::setTypeName);
     this.visibility.ifSet(result::setVisibility);
+    this.isStatic.ifSet(result::setStatic);
+    this.isFinal.ifSet(result::setFinal);
     return result;
   }
 
