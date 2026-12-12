@@ -35,6 +35,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.enums.FormattingMode;
+import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
 import org.javahelpers.codegen.model.imports.RegularImport;
 import org.javahelpers.codegen.model.method.MethodDto;
@@ -53,17 +54,9 @@ class GenerationTargetClassDtoBuilderTest {
   void classAnnotationsAreAnUnmodifiableView() {
     var dto = GenerationTargetClassDtoBuilder.create().typeName("test", "Target").build();
     var annotations = dto.getClassAnnotations();
-    assertThrows(
-        UnsupportedOperationException.class,
-        () ->
-            annotations.add(
-                org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder.create()
-                    .annotationType(Deprecated.class)
-                    .build()));
-    dto.addClassAnnotation(
-        org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder.create()
-            .annotationType(Deprecated.class)
-            .build());
+    var deprecated = AnnotationDtoBuilder.create().annotationType(Deprecated.class).build();
+    assertThrows(UnsupportedOperationException.class, () -> annotations.add(deprecated));
+    dto.addClassAnnotation(deprecated);
     assertEquals(1, annotations.size());
     assertEquals(annotations, dto.with(b -> {}).getClassAnnotations());
   }
