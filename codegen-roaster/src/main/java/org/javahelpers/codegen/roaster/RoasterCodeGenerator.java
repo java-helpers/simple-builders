@@ -65,6 +65,7 @@ import org.javahelpers.codegen.model.type.NestedTypeDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.util.ImportCollector;
+import org.javahelpers.codegen.util.ImportCollector.CollidingSimpleNames;
 import org.javahelpers.codegen.util.JavaSignatures;
 import org.jboss.forge.roaster.Roaster;
 import org.jboss.forge.roaster.model.source.AnnotationSource;
@@ -155,7 +156,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     performanceTracker.startPhase();
     ImportCollector importCollector =
         new ImportCollector(classDef.getTypeName()).collectImports(classDef);
-    Set<String> collidingSimpleNames = importCollector.getCollidingSimpleNames();
+    CollidingSimpleNames collidingSimpleNames = importCollector.getCollidingSimpleNames();
     JavaClassSource source =
         createJavaClassSource(classDef, importCollector.getSortedImports(), collidingSimpleNames);
     addClassMetadata(source, classDef, collidingSimpleNames);
@@ -169,7 +170,9 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
   }
 
   private void applyClassAnnotations(
-      JavaClassSource source, GenerationTargetClassDto classDef, Set<String> collidingSimpleNames) {
+      JavaClassSource source,
+      GenerationTargetClassDto classDef,
+      CollidingSimpleNames collidingSimpleNames) {
     performanceTracker.startPhase();
     if (CollectionUtils.isNotEmpty(classDef.getClassAnnotations())) {
       // Adding class annotations
@@ -182,7 +185,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
   private JavaClassSource createJavaClassSource(
       GenerationTargetClassDto classDef,
       Set<ImportStatement> importStmts,
-      Set<String> collidingSimpleNames) {
+      CollidingSimpleNames collidingSimpleNames) {
     performanceTracker.startPhase();
     if (CollectionUtils.isNotEmpty(classDef.getGenerics())) {
       logger.debug("Class has %d generic type parameter(s)", classDef.getGenerics().size());
@@ -213,7 +216,9 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
   }
 
   private void addClassMetadata(
-      JavaClassSource source, GenerationTargetClassDto classDef, Set<String> collidingSimpleNames) {
+      JavaClassSource source,
+      GenerationTargetClassDto classDef,
+      CollidingSimpleNames collidingSimpleNames) {
     performanceTracker.startPhase();
     applyJavadoc(source, classDef.getClassJavadoc(), collidingSimpleNames);
     applyVisibility(source, classDef.getClassAccessModifier());
@@ -230,7 +235,9 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
   }
 
   private void appendFields(
-      JavaClassSource source, GenerationTargetClassDto classDef, Set<String> collidingSimpleNames) {
+      JavaClassSource source,
+      GenerationTargetClassDto classDef,
+      CollidingSimpleNames collidingSimpleNames) {
     performanceTracker.startPhase();
     if (CollectionUtils.isEmpty(classDef.getClassFields())) {
       performanceTracker.endPhase(PHASE_FIELDS);
@@ -245,7 +252,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
   }
 
   private void appendField(
-      JavaClassSource source, ClassFieldDto fieldDto, Set<String> collidingSimpleNames) {
+      JavaClassSource source, ClassFieldDto fieldDto, CollidingSimpleNames collidingSimpleNames) {
     String typeSource = mapType(fieldDto.getFieldType(), collidingSimpleNames);
     FieldSource<JavaClassSource> field;
     if (typeSource.contains("@")) {
@@ -265,7 +272,9 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
   }
 
   private void appendConstructors(
-      JavaClassSource source, GenerationTargetClassDto classDef, Set<String> collidingSimpleNames) {
+      JavaClassSource source,
+      GenerationTargetClassDto classDef,
+      CollidingSimpleNames collidingSimpleNames) {
     performanceTracker.startPhase();
     if (CollectionUtils.isEmpty(classDef.getConstructors())) {
       performanceTracker.endPhase(PHASE_CONSTRUCTORS);
@@ -280,7 +289,9 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
   }
 
   private void appendConstructor(
-      JavaClassSource source, ConstructorDto constructor, Set<String> collidingSimpleNames) {
+      JavaClassSource source,
+      ConstructorDto constructor,
+      CollidingSimpleNames collidingSimpleNames) {
     MethodSource<JavaClassSource> method = source.addMethod();
     method.setConstructor(true);
     applyVisibility(method, constructor.getVisibility());
@@ -294,7 +305,9 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
   }
 
   private void appendMethods(
-      JavaClassSource source, GenerationTargetClassDto classDef, Set<String> collidingSimpleNames) {
+      JavaClassSource source,
+      GenerationTargetClassDto classDef,
+      CollidingSimpleNames collidingSimpleNames) {
     performanceTracker.startPhase();
     if (CollectionUtils.isEmpty(classDef.getMethods())) {
       performanceTracker.endPhase(PHASE_METHODS);
@@ -350,14 +363,16 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       MethodDto methodDto,
       boolean nestedTypeMethod,
       boolean interfaceMethod,
-      Set<String> collidingSimpleNames) {
+      CollidingSimpleNames collidingSimpleNames) {
     MethodSource<?> method = createMethod(source, methodDto, collidingSimpleNames);
     configureMethod(method, methodDto, nestedTypeMethod, interfaceMethod, collidingSimpleNames);
     applyCodeBlock(method, methodDto.getMethodCodeDto(), collidingSimpleNames);
   }
 
   private void appendNestedTypes(
-      JavaClassSource source, GenerationTargetClassDto classDef, Set<String> collidingSimpleNames) {
+      JavaClassSource source,
+      GenerationTargetClassDto classDef,
+      CollidingSimpleNames collidingSimpleNames) {
     performanceTracker.startPhase();
     if (CollectionUtils.isNotEmpty(classDef.getNestedTypes())) {
       logger.debugStartOperation("Generating %d nested type(s)", classDef.getNestedTypes().size());
@@ -371,7 +386,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
   }
 
   private void appendNestedType(
-      JavaClassSource source, NestedTypeDto nestedType, Set<String> collidingSimpleNames) {
+      JavaClassSource source, NestedTypeDto nestedType, CollidingSimpleNames collidingSimpleNames) {
     JavaSource<?> nestedSource =
         nestedType.getKind() == NestedTypeDto.NestedTypeKind.INTERFACE
             ? source.addNestedType(JavaInterfaceSource.class)
@@ -412,7 +427,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       JavaSource<?> source,
       MethodDto methodDto,
       boolean isInterface,
-      Set<String> collidingSimpleNames) {
+      CollidingSimpleNames collidingSimpleNames) {
     org.jboss.forge.roaster.model.source.MethodHolderSource<?> methodHolder =
         (org.jboss.forge.roaster.model.source.MethodHolderSource<?>) source;
     MethodSource<?> method = createMethod(methodHolder, methodDto, collidingSimpleNames);
@@ -443,7 +458,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
   }
 
   private void applySuperType(
-      JavaClassSource source, TypeName superType, Set<String> collidingSimpleNames) {
+      JavaClassSource source, TypeName superType, CollidingSimpleNames collidingSimpleNames) {
     if (superType != null) {
       source.setSuperType(mapType(superType, collidingSimpleNames));
     }
@@ -452,7 +467,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
   private void applyLiteralInitializer(
       FieldSource<JavaClassSource> field,
       ValueExpression literalInitializer,
-      java.util.Set<String> collidingSimpleNames) {
+      CollidingSimpleNames collidingSimpleNames) {
     if (literalInitializer != null) {
       field.setLiteralInitializer(
           RoasterMapper.mapValueExpression(literalInitializer, collidingSimpleNames));
@@ -462,7 +477,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
   private void addGenericDeclarations(
       JavaClassSource source,
       List<org.javahelpers.codegen.model.type.GenericParameterDto> generics,
-      Set<String> collidingSimpleNames) {
+      CollidingSimpleNames collidingSimpleNames) {
     if (CollectionUtils.isEmpty(generics)) {
       return;
     }
@@ -480,7 +495,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
   private void addGenericDeclarations(
       MethodSource<?> source,
       List<org.javahelpers.codegen.model.type.GenericParameterDto> generics,
-      Set<String> collidingSimpleNames) {
+      CollidingSimpleNames collidingSimpleNames) {
     if (CollectionUtils.isEmpty(generics)) {
       return;
     }
@@ -496,7 +511,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
   }
 
   private void applyCodeBlock(
-      MethodSource<?> method, MethodCodeDto codeDto, Set<String> collidingSimpleNames) {
+      MethodSource<?> method, MethodCodeDto codeDto, CollidingSimpleNames collidingSimpleNames) {
     if (!codeDto.hasCode()) {
       // If implementation is missing, an empty body needs to be set
       method.setBody("");
@@ -508,7 +523,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
   private void applyJavadoc(
       org.jboss.forge.roaster.model.source.JavaDocCapableSource<?> source,
       JavadocDto javadoc,
-      Set<String> collidingSimpleNames) {
+      CollidingSimpleNames collidingSimpleNames) {
     if (javadoc == null || !javadoc.hasContent()) {
       return;
     }
@@ -557,7 +572,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
   private void applyAnnotations(
       org.jboss.forge.roaster.model.source.AnnotationTargetSource<?, ?> source,
       java.util.Collection<AnnotationDto> annotations,
-      Set<String> collidingSimpleNames) {
+      CollidingSimpleNames collidingSimpleNames) {
     if (CollectionUtils.isEmpty(annotations)) {
       return;
     }
@@ -582,7 +597,9 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
   }
 
   private MethodSource<?> createMethod(
-      MethodHolderSource<?> source, MethodDto methodDto, Set<String> collidingSimpleNames) {
+      MethodHolderSource<?> source,
+      MethodDto methodDto,
+      CollidingSimpleNames collidingSimpleNames) {
     String returnTypeSource =
         methodDto.getReturnType() == null
             ? "void"
@@ -608,7 +625,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       MethodDto methodDto,
       boolean nestedTypeMethod,
       boolean interfaceMethod,
-      Set<String> collidingSimpleNames) {
+      CollidingSimpleNames collidingSimpleNames) {
     if (nestedTypeMethod) {
       boolean hasBody =
           interfaceMethod
@@ -639,7 +656,7 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
       MethodSource<?> method,
       MethodParameterDto paramDto,
       boolean lastParameter,
-      Set<String> collidingSimpleNames) {
+      CollidingSimpleNames collidingSimpleNames) {
     boolean varArgs = lastParameter && paramDto.getParameterType() instanceof TypeNameArray;
     TypeName parameterType =
         varArgs
@@ -668,11 +685,12 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
     return method.getParameters().get(method.getParameters().size() - 1);
   }
 
-  private String mapType(TypeName typeName, Set<String> collidingSimpleNames) {
+  private String mapType(TypeName typeName, CollidingSimpleNames collidingSimpleNames) {
     return RoasterMapper.mapType(typeName, collidingSimpleNames);
   }
 
-  private String resolveCodeTemplate(CodeTemplateDto codeDto, Set<String> collidingSimpleNames) {
+  private String resolveCodeTemplate(
+      CodeTemplateDto codeDto, CollidingSimpleNames collidingSimpleNames) {
     return RoasterMapper.resolveCodeTemplate(codeDto, collidingSimpleNames);
   }
 

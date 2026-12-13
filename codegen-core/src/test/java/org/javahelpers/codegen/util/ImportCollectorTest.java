@@ -302,6 +302,18 @@ class ImportCollectorTest {
   }
 
   @Test
+  void selectsLexicographicallyFirstCollisionWinner() {
+    ImportCollector collector = new ImportCollector(new TypeName("test", "Target"));
+    TypeNameNested nested = new TypeNameNested(new TypeName("other", "Outer"), "Inner");
+    collector.addTypeImports(nested);
+    collector.addTypeImports(new TypeName("other2", "Inner"));
+
+    ImportCollector.CollidingSimpleNames collisions = collector.getCollidingSimpleNames();
+
+    assertTrue(collisions.canUseSimpleName(nested));
+  }
+
+  @Test
   void detectsNestedSimpleNameCollisions() {
     ImportCollector collector = new ImportCollector(new TypeName("test", "Target"));
     collector.addTypeImports(new TypeNameNested(new TypeName("com.one", "Outer"), "Inner"));
