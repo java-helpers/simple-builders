@@ -102,6 +102,22 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  *     .sourceFieldName(sb -> sb.append("text"))
  *     .isStatic(true)
  *     .isStatic()
+ *     .modifier(AccessModifier.PUBLIC)
+ *     .returnType(String.class)
+ *     .returnTypeArray(String.class)
+ *     .returnTypeGeneric(java.util.Optional.class, String.class)
+ *     .returnTypeList(String.class)
+ *     .returnTypeMap(String.class, Integer.class)
+ *     .returnTypeSet(String.class)
+ *     .parameter(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build())
+ *     .parameters(() -> List.of(MethodParameterDtoBuilder.create().parameterName("other").parameterTypeName(String.class).build()))
+ *     .annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
+ *     .annotations(() -> Set.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
+ *     .genericParameter("T")
+ *     .genericParameterWithUpperBound("U", Number.class)
+ *     .genericParameters(() -> List.of(GenericParameterDtoBuilder.create().name("V").build()))
+ *     .methodCodeDto(MethodCodeDtoBuilder.create().codeFormat("return null;").build())
+ *     .conditional(() -> true, builder -> builder.methodName("conditional"))
  *     .build();
  * }</pre>
  */

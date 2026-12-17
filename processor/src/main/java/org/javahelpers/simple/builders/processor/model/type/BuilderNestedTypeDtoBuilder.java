@@ -70,6 +70,16 @@ import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBu
  *     .typeName("Hello %s", "World")
  *     .typeName(() -> "example typeName")
  *     .typeName(sb -> sb.append("text"))
+ *     .kind(org.javahelpers.codegen.model.type.TypeKind.CLASS)
+ *     .visibility(AccessModifier.PRIVATE)
+ *     .annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
+ *     .annotations(() -> Set.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
+ *     .genericParameter("T")
+ *     .genericParameterWithUpperBound("U", Number.class)
+ *     .genericParameters(() -> List.of(GenericParameterDtoBuilder.create().name("V").build()))
+ *     .method(BuilderMethodDtoBuilder.create().methodName("run").build())
+ *     .methods(() -> List.of(BuilderMethodDtoBuilder.create().methodName("stop").build()))
+ *     .conditional(() -> true, builder -> builder.typeName("Conditional"))
  *     .build();
  * }</pre>
  */

@@ -174,6 +174,97 @@ class CodegenTestUtilsTest {
     assertTrue(captured.contains("public class Generated"));
   }
 
+  @Test
+  void executeJavadocExample_compilesAndRunsDocumentedSnippet(
+      @org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws java.io.IOException {
+    java.nio.file.Path source =
+        java.nio.file.Files.writeString(
+            dir.resolve("DemoBuilder.java"),
+            """
+            package test.example;
+
+            /**
+             * Builds the thing:
+             * <pre>{@code
+             * String result = "ab".substring(1);
+             * }</pre>
+             */
+            public class DemoBuilder {}
+            """);
+
+    assertEquals("b", CodegenTestUtils.executeJavadocExample(source, String.class));
+  }
+
+  @Test
+  void executeJavadocExample_usesImportsOfTheBuilderSource(
+      @org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws java.io.IOException {
+    java.nio.file.Path source =
+        java.nio.file.Files.writeString(
+            dir.resolve("ListBuilder.java"),
+            """
+            package test.example;
+
+            import java.util.ArrayList;
+
+            /**
+             * Builds the thing:
+             * <pre>{@code
+             * ArrayList<String> result = new ArrayList<>();
+             * }</pre>
+             */
+            public class ListBuilder {}
+            """);
+
+    assertEquals(
+        java.util.List.of(), CodegenTestUtils.executeJavadocExample(source, java.util.List.class));
+  }
+
+  @Test
+  void executeJavadocExample_failsForUnreadableSource(
+      @org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) {
+    java.nio.file.Path missing = dir.resolve("DoesNotExist.java");
+
+    assertThrows(
+        java.io.UncheckedIOException.class,
+        () -> CodegenTestUtils.executeJavadocExample(missing, String.class));
+  }
+
+  @Test
+  void executeJavadocExample_rejectsSourceWithoutPackage(
+      @org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws java.io.IOException {
+    java.nio.file.Path source =
+        java.nio.file.Files.writeString(
+            dir.resolve("DemoBuilder.java"),
+            """
+            /**
+             * <pre>{@code
+             * String result = "ab";
+             * }</pre>
+             */
+            public class DemoBuilder {}
+            """);
+
+    assertThrows(
+        AssertionError.class, () -> CodegenTestUtils.executeJavadocExample(source, String.class));
+  }
+
+  @Test
+  void executeJavadocExample_rejectsJavadocWithoutExample(
+      @org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws java.io.IOException {
+    java.nio.file.Path source =
+        java.nio.file.Files.writeString(
+            dir.resolve("DemoBuilder.java"),
+            """
+            package test.example;
+
+            /** No example here. */
+            public class DemoBuilder {}
+            """);
+
+    assertThrows(
+        AssertionError.class, () -> CodegenTestUtils.executeJavadocExample(source, String.class));
+  }
+
   /**
    * Writes one fixed generated source file so {@code loadGeneratedSource} has something to read.
    */

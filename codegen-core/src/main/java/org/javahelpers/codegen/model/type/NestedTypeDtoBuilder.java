@@ -64,7 +64,6 @@ import org.javahelpers.codegen.model.method.MethodDtoBuilder;
  *     .annotations(List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
  *     .annotations(() -> List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
  *     .annotation(element -> element.annotationType(Deprecated.class))
- *     .annotation(first -> first.annotationType(Deprecated.class), second -> second.annotationType(Deprecated.class))
  *     .annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
  *     .javadoc(new JavadocDto())
  *     .javadoc(JavadocDto::new)
@@ -72,7 +71,6 @@ import org.javahelpers.codegen.model.method.MethodDtoBuilder;
  *     .methods(List.of(MethodDtoBuilder.create().methodName("run").build()))
  *     .methods(() -> List.of(MethodDtoBuilder.create().methodName("run").build()))
  *     .method(element -> element.methodName("run"))
- *     .method(first -> first.methodName("run"), second -> second.methodName("run"))
  *     .method(MethodDtoBuilder.create().methodName("run").build())
  *     .typeName("example typeName")
  *     .typeName("Hello %s", "World")
@@ -82,6 +80,16 @@ import org.javahelpers.codegen.model.method.MethodDtoBuilder;
  *     .isStatic()
  *     .isFinal(true)
  *     .isFinal()
+ *     .kind(org.javahelpers.codegen.model.type.TypeKind.CLASS)
+ *     .visibility(AccessModifier.PRIVATE)
+ *     .classField(field -> field.fieldName("value").fieldType(String.class))
+ *     .classFields(() -> List.of(ClassFieldDtoBuilder.create().fieldName("count").fieldType(Integer.class).build()))
+ *     .constructor(constructor -> {})
+ *     .constructors(() -> List.of(ConstructorDtoBuilder.create().build()))
+ *     .genericParameter("T")
+ *     .genericParameterWithUpperBound("U", Number.class)
+ *     .genericParameters(() -> List.of(GenericParameterDtoBuilder.create().name("V").build()))
+ *     .conditional(() -> true, builder -> builder.typeName("Conditional"))
  *     .build();
  * }</pre>
  */

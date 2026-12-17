@@ -55,6 +55,7 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  *     .getterName(sb -> sb.append("text"))
  *     .deprecated(true)
  *     .deprecated(() -> true)
+ *     .conditional(() -> true, builder -> builder.deprecated(true))
  *     .build();
  * }</pre>
  */

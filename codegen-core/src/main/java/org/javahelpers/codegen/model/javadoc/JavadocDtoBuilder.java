@@ -58,6 +58,14 @@ import org.javahelpers.codegen.builders.TrackedValue;
  *     .exampleUsageCodeBlock(new JavadocCodeBlockDto())
  *     .exampleUsageCodeBlock(JavadocCodeBlockDto::new)
  *     .exampleUsageCodeBlock(javadocCodeBlockDtoBuilder -> javadocCodeBlockDtoBuilder)
+ *     .param("name", "the person name")
+ *     .returns("the created instance")
+ *     .throwsTag("IllegalStateException", "when the builder is incomplete")
+ *     .deprecated("use the factory method instead")
+ *     .tag("since", "1.0")
+ *     .tag(new JavadocTagDto("author", "simple-builders"))
+ *     .tags(() -> List.of(new JavadocTagDto("version", "2.0")))
+ *     .conditional(() -> true, builder -> builder.description("conditional description"))
  *     .build();
  * }</pre>
  */

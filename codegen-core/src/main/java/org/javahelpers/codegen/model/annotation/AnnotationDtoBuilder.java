@@ -54,9 +54,20 @@ import org.javahelpers.codegen.model.type.TypeName;
  *
  * <pre>{@code
  * AnnotationDto result = AnnotationDtoBuilder.create()
- *     .members(Map.of("example members", "example members"))
- *     .members(() -> Map.of("example members", "example members"))
- *     .members(Map.entry("key", "example members"))
+ *     .members(Map.of("value", new ValueExpression("\"unchecked\"")))
+ *     .members(() -> Map.of("value", new ValueExpression("\"unchecked\"")))
+ *     .members(Map.entry("value", new ValueExpression("\"unchecked\"")))
+ *     .annotationType(SuppressWarnings.class)
+ *     .annotationType("java.lang", "Deprecated")
+ *     .member("author", "simple-builders")
+ *     .member("value", new ValueExpression("\"unchecked\""))
+ *     .addMemberString("value", "unchecked")
+ *     .addMemberInt("count", 1)
+ *     .addMemberBoolean("required", true)
+ *     .addMemberClass("type", String.class)
+ *     .addMemberEnum("level", java.util.logging.Level.INFO)
+ *     .addMemberAnnotation("nested", nested -> nested.annotationType(Deprecated.class))
+ *     .conditional(() -> true, builder -> builder.addMemberString("conditional", "yes"))
  *     .build();
  * }</pre>
  */
@@ -157,7 +168,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.members(Map.entry("key", "example members"));
+   * builder.members(Map.entry("value", new ValueExpression("\"unchecked\"")));
    * }</pre>
    *
    * @param members the replacement collection (not null)
@@ -353,7 +364,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.members(() -> Map.of("example members", "example members"));
+   * builder.members(() -> Map.of("value", new ValueExpression("\"unchecked\"")));
    * }</pre>
    *
    * @param membersSupplier supplier for the replacement collection (not null)
@@ -372,7 +383,7 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
    * <h4>Example:</h4>
    *
    * <pre>{@code
-   * builder.members(Map.of("example members", "example members"));
+   * builder.members(Map.of("value", new ValueExpression("\"unchecked\"")));
    * }</pre>
    *
    * @param members the replacement collection (not null)

@@ -76,6 +76,20 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
  *     .literalInitializer("Hello %s", "World")
  *     .literalInitializer(() -> "example literalInitializer")
  *     .literalInitializer(sb -> sb.append("text"))
+ *     .fieldType(String.class)
+ *     .fieldTypeList(String.class)
+ *     .fieldTypeSet(String.class)
+ *     .fieldTypeMap(String.class, Integer.class)
+ *     .fieldTypeArray(String.class)
+ *     .fieldTypeGeneric(java.util.Optional.class, String.class)
+ *     .fieldType("com.example", "CustomType")
+ *     .fieldTypeImport(java.util.List.class)
+ *     .fieldTypeImports(() -> Set.of(new RegularImport("java.util", "Set")))
+ *     .staticImport(java.util.Collections.class, "emptyList")
+ *     .isStatic()
+ *     .isFinal()
+ *     .conditional(() -> true, builder -> builder.fieldName("conditional"))
+ *     .visibility(AccessModifier.PRIVATE)
  *     .build();
  * }</pre>
  */

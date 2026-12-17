@@ -26,11 +26,16 @@ package org.javahelpers.simple.builders.processor;
 
 import static org.javahelpers.simple.builders.processor.testing.BuilderAsserts.assertGenerationSucceeded;
 import static org.javahelpers.simple.builders.processor.testing.ProcessorTestUtils.loadGeneratedSource;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.testing.compile.Compilation;
+import java.nio.file.Path;
 import java.util.stream.Stream;
 import javax.tools.JavaFileObject;
+import org.javahelpers.codegen.testing.CodegenTestUtils;
 import org.javahelpers.codegen.testing.ProcessorAsserts;
+import org.javahelpers.simple.builders.processor.model.core.GetterInfoDto;
 import org.javahelpers.simple.builders.processor.testing.ProcessorTestUtils;
 import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
@@ -55,6 +60,28 @@ import org.junit.jupiter.params.provider.MethodSource;
  * relative ordering of lines is verified in a single substring match.
  */
 class BuilderJavadocExampleTest {
+
+  @Test
+  void documentedGetterInfoExampleSetsRequiredProperties() throws Exception {
+    GetterInfoDto result =
+        CodegenTestUtils.executeJavadocExample(
+            Path.of(
+                "src",
+                "main",
+                "java",
+                "org",
+                "javahelpers",
+                "simple",
+                "builders",
+                "processor",
+                "model",
+                "core",
+                "GetterInfoDtoBuilder.java"),
+            GetterInfoDto.class);
+    // the catalog chain exercises every overload; the last write per property wins
+    assertEquals("text", result.getGetterName());
+    assertTrue(result.deprecated());
+  }
 
   protected Compilation compile(JavaFileObject... sourceFiles) {
     return ProcessorTestUtils.createCompiler().compile(sourceFiles);

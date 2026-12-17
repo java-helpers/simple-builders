@@ -95,8 +95,9 @@ public class ClassJavaDocEnhancer implements BuilderEnhancer {
     String indentionString = "    ";
 
     // Synthesise example blocks from the fluent-chain fragments stored on methods. This keeps the
-    // per-method "builder.field(value);" example and the class-level kitchen-sink chain in sync
-    // with a single source of truth (the fragment on the BuilderMethodDto).
+    // per-method "builder.field(value);" example and the class-level chain in sync with a single
+    // source of truth (the fragment on the BuilderMethodDto). All overloads are included so the
+    // class-level example catalogs every way a field can be set.
     // Note: Methods are stored in BuilderFieldDto objects at this point (before
     // finalizeDefinition).
     JavadocCodeBlockDto classExampleBlock = new JavadocCodeBlockDto();
@@ -106,7 +107,6 @@ public class ClassJavaDocEnhancer implements BuilderEnhancer {
         if (fragment == null) {
           continue;
         }
-        // Class-level aggregation: indent and collect all fragments
         classExampleBlock.append("%s.%s".formatted(indentionString, fragment));
       }
     }

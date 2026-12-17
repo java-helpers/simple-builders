@@ -56,6 +56,9 @@ import org.javahelpers.codegen.builders.TrackedValue;
  *     .name("Hello %s", "World")
  *     .name(() -> "example name")
  *     .name(sb -> sb.append("text"))
+ *     .upperBound(Number.class)
+ *     .upperBounds(Comparable.class)
+ *     .conditional(() -> true, builder -> builder.name("T"))
  *     .build();
  * }</pre>
  */

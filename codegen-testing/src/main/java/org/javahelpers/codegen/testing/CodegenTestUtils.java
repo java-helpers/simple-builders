@@ -24,11 +24,16 @@
 
 package org.javahelpers.codegen.testing;
 
+import static com.google.testing.compile.CompilationSubject.assertThat;
+
 import com.google.testing.compile.Compilation;
 import com.google.testing.compile.Compiler;
 import com.google.testing.compile.JavaFileObjects;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
@@ -41,6 +46,7 @@ import javax.annotation.processing.ProcessingEnvironment;
 import javax.annotation.processing.Processor;
 import javax.annotation.processing.RoundEnvironment;
 import javax.tools.JavaFileObject;
+import javax.tools.StandardLocation;
 import org.junit.jupiter.api.Assertions;
 
 /**
@@ -58,6 +64,75 @@ public final class CodegenTestUtils {
 
   private CodegenTestUtils() {
     // Private constructor to prevent instantiation
+  }
+
+  /**
+   * Extracts, compiles and executes the first builder Javadoc example using its source imports.
+   *
+   * @param builderSource source file containing a {@code <pre>} code example declaring result
+   * @param resultType expected result type
+   * @param <T> example result type
+   * @return the result built by the documented snippet
+   * @throws UncheckedIOException if the source cannot be read
+   * @throws IllegalStateException if the compiled example cannot be executed
+   */
+  public static <T> T executeJavadocExample(Path builderSource, Class<T> resultType) {
+    String source;
+    try {
+      source = Files.readString(builderSource);
+    } catch (IOException exception) {
+      throw new UncheckedIOException("Builder source cannot be read: " + builderSource, exception);
+    }
+    Matcher packageMatcher = PACKAGE_PATTERN.matcher(source);
+    Assertions.assertTrue(packageMatcher.find(), "Builder source must declare a package");
+    String packageName = packageMatcher.group(1);
+    Matcher exampleMatcher =
+        Pattern.compile("(?s)<pre>\\{@code\\R(.*?)\\R\\s*\\* }</pre>").matcher(source);
+    Assertions.assertTrue(exampleMatcher.find(), "Builder Javadoc must contain a code example");
+    String example = exampleMatcher.group(1).replaceAll("(?m)^\\s*\\* ?", "");
+    String imports =
+        source.lines().filter(line -> line.startsWith("import ")).collect(Collectors.joining("\n"));
+    String className = "%s.DocumentedExample".formatted(packageName);
+    String executable =
+        """
+        package %s;
+        %s
+        public class DocumentedExample {
+          public static Object build() {
+            %s
+            return result;
+          }
+        }
+        """
+            .formatted(packageName, imports, example);
+    Compilation compilation =
+        createCompiler()
+            .withOptions("-proc:none", "--release", "17")
+            .compile(JavaFileObjects.forSourceString(className, executable));
+    assertThat(compilation).succeeded();
+    ClassLoader loader =
+        new ClassLoader(CodegenTestUtils.class.getClassLoader()) {
+          @Override
+          protected Class<?> findClass(String name) throws ClassNotFoundException {
+            var file =
+                compilation.generatedFile(
+                    StandardLocation.CLASS_OUTPUT, "%s.class".formatted(name.replace('.', '/')));
+            if (file.isEmpty()) {
+              throw new ClassNotFoundException(name);
+            }
+            try (InputStream input = file.orElseThrow().openInputStream()) {
+              byte[] bytes = input.readAllBytes();
+              return defineClass(name, bytes, 0, bytes.length);
+            } catch (IOException exception) {
+              throw new ClassNotFoundException(name, exception);
+            }
+          }
+        };
+    try {
+      return resultType.cast(loader.loadClass(className).getMethod("build").invoke(null));
+    } catch (ReflectiveOperationException exception) {
+      throw new IllegalStateException("Compiled javadoc example cannot be executed", exception);
+    }
   }
 
   /**

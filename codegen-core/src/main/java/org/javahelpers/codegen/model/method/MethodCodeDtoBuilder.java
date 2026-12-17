@@ -59,10 +59,16 @@ import org.javahelpers.codegen.model.type.TypeName;
  *
  * <pre>{@code
  * MethodCodeDto result = MethodCodeDtoBuilder.create()
- *     .codeFormat("example codeFormat")
- *     .codeFormat("Hello %s", "World")
- *     .codeFormat(() -> "example codeFormat")
  *     .codeFormat(sb -> sb.append("text"))
+ *     .codeFormat(() -> "example codeFormat")
+ *     .codeFormat("Hello %s", "World")
+ *     .conditional(() -> true, builder -> builder.codeFormat("// overwritten"))
+ *     .codeFormat("this.name = name;")
+ *     .codeArgument(new MethodCodeStringPlaceholder("unused", "value"))
+ *     .codeBlockImport(java.util.List.class)
+ *     .codeBlockImports(() -> Set.of(new RegularImport(java.util.ArrayList.class)))
+ *     .staticImport(java.util.Collections.class, "emptyList")
+ *     .codeArguments(() -> List.of(new MethodCodeStringPlaceholder("extra", "value")))
  *     .build();
  * }</pre>
  */

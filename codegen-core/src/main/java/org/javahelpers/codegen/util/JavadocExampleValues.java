@@ -88,7 +88,11 @@ public final class JavadocExampleValues {
           Map.entry("java.util.UUID", UUID_EXAMPLE),
           Map.entry("java.time.LocalDate", LOCALDATE_EXAMPLE),
           Map.entry("java.time.LocalTime", LOCALTIME_EXAMPLE),
-          Map.entry("java.time.LocalDateTime", LOCALDATETIME_EXAMPLE));
+          Map.entry("java.time.LocalDateTime", LOCALDATETIME_EXAMPLE),
+          // Codegen model types: examples reflect codegen usage instead of generic literals
+          Map.entry(
+              "org.javahelpers.codegen.model.type.TypeName",
+              "new TypeName(\"org.example\", \"Person\")"));
 
   private JavadocExampleValues() {
     // Utility class - prevent instantiation

@@ -106,6 +106,16 @@ import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBu
  *     .setterName("Hello %s", "World")
  *     .setterName(() -> "example setterName")
  *     .setterName(sb -> sb.append("text"))
+ *     .fieldType(String.class)
+ *     .fieldTypeList(String.class)
+ *     .fieldTypeSet(String.class)
+ *     .fieldTypeMap(String.class, Integer.class)
+ *     .fieldTypeArray(String.class)
+ *     .fieldTypeGeneric(java.util.Optional.class, String.class)
+ *     .deprecationInfo(new DeprecationInfoDto(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build(), "use another field"))
+ *     .method(BuilderMethodDtoBuilder.create().methodName("value").build())
+ *     .methods(() -> List.of(BuilderMethodDtoBuilder.create().methodName("values").build()))
+ *     .conditional(() -> true, builder -> builder.fieldName("conditional"))
  *     .build();
  * }</pre>
  */

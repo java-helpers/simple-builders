@@ -59,7 +59,6 @@ import org.javahelpers.codegen.model.type.TypeName;
  *     .annotations(List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
  *     .annotations(() -> List.of(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build()))
  *     .annotation(element -> element.annotationType(Deprecated.class))
- *     .annotation(first -> first.annotationType(Deprecated.class), second -> second.annotationType(Deprecated.class))
  *     .annotation(AnnotationDtoBuilder.create().annotationType(Deprecated.class).build())
  *     .javadoc(new JavadocDto())
  *     .javadoc(JavadocDto::new)
@@ -70,8 +69,10 @@ import org.javahelpers.codegen.model.type.TypeName;
  *     .parameters(List.of(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build()))
  *     .parameters(() -> List.of(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build()))
  *     .parameter(element -> element.parameterName("value").parameterTypeName(String.class))
- *     .parameter(first -> first.parameterName("value").parameterTypeName(String.class), second -> second.parameterName("value").parameterTypeName(String.class))
  *     .parameter(MethodParameterDtoBuilder.create().parameterName("value").parameterTypeName(String.class).build())
+ *     .visibility(AccessModifier.PRIVATE)
+ *     .code("this.name = \"unknown\";")
+ *     .conditional(() -> true, builder -> builder.code("// conditional"))
  *     .build();
  * }</pre>
  */
