@@ -44,7 +44,8 @@ public record CodegenProcessorConfiguration(
     ElementCollector elementCollector,
     ProcessorOptionRegistry optionRegistry,
     String requiredSourceVersion,
-    String loggerPrefix) {
+    String loggerPrefix,
+    CompilerOption skipOption) {
 
   /**
    * Creates a builder with all defaults applied — only {@link
@@ -62,6 +63,7 @@ public record CodegenProcessorConfiguration(
     private ProcessorOptionRegistry optionRegistry = new ProcessorOptionRegistry(List.of());
     private String requiredSourceVersion;
     private String loggerPrefix;
+    private CompilerOption skipOption;
 
     private Builder() {}
 
@@ -114,6 +116,18 @@ public record CodegenProcessorConfiguration(
     }
 
     /**
+     * The processor-level skip switch: when its value is {@code true}, the processor generates
+     * nothing, claims no annotations and emits a single note per compilation.
+     *
+     * @param skipOption the skip option, or null when the processor has none
+     * @return this builder
+     */
+    public Builder skipOption(CompilerOption skipOption) {
+      this.skipOption = skipOption;
+      return this;
+    }
+
+    /**
      * Builds the configuration.
      *
      * @return the configuration
@@ -124,7 +138,7 @@ public record CodegenProcessorConfiguration(
         throw new IllegalStateException("elementCollector is required");
       }
       return new CodegenProcessorConfiguration(
-          elementCollector, optionRegistry, requiredSourceVersion, loggerPrefix);
+          elementCollector, optionRegistry, requiredSourceVersion, loggerPrefix, skipOption);
     }
   }
 }

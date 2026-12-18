@@ -127,6 +127,7 @@ public class BuilderProcessor
           .optionRegistry(OPTION_REGISTRY)
           .requiredSourceVersion("RELEASE_17")
           .loggerPrefix("simple-builders")
+          .skipOption(CompilerArgumentsEnum.SKIP)
           .build();
 
   /** Creates the processor — javac instantiates it reflectively. */

@@ -440,6 +440,10 @@ Or in Maven:
 </plugin>
 ```
 
+To switch the processor off for a single module of a multi-module build (e.g. for troubleshooting),
+use `-Asimplebuilder.skip=true` or `mvn compile -Dsimplebuilder.skip=true` — see
+[docs/CONFIGURATION.md](docs/CONFIGURATION.md#skip) for the Maven-inheritance setup.
+
 📋 **For a complete list of all available compiler arguments, see [`CompilerArgumentsEnum`](processor/src/main/java/org/javahelpers/simple/builders/processor/processing/CompilerArgumentsEnum.java).**
 
 📖 **For complete documentation, examples, and all available options, see the [Configuration Guide](docs/CONFIGURATION.md).**

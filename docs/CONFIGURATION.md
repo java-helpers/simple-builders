@@ -1231,6 +1231,57 @@ public class PersonDto {
 // Generated method: withName(String name) instead of name(String name)
 ```
 
+### Processor Switch
+
+#### `skip`
+
+**Default**: `false` | **Compiler Option**: `-Asimplebuilder.skip=true|false` | **System Property**: `-Dsimplebuilder.skip=true`
+
+Deactivates the processor for one compilation — following the usual `<name>.skip` convention
+(`maven.test.skip`, `checkstyle.skip`, `jacoco.skip`). When `true`, the processor generates
+nothing, emits no validation diagnostics (not even for misplaced `@SimpleBuilder` usage), claims
+no annotations so other annotation processors keep working on them, and logs exactly one note:
+`simple-builders: skipped (simplebuilder.skip=true)`. An invalid value (anything but `true`/`false`)
+is a compile error naming the allowed values.
+
+This is a processor-level switch per compilation; it cannot be set per type via
+`@SimpleBuilder.Options`.
+
+**Maven inheritance** — the main use case: the annotation-processor setup usually lives in a
+parent POM (`annotationProcessorPaths`), and `<proc>none</proc>` would turn off *all* processors
+of the module (Lombok, MapStruct, …). With a property, a child module can skip only
+simple-builders:
+
+```xml
+<!-- parent POM -->
+<properties>
+    <simplebuilder.skip>false</simplebuilder.skip>
+</properties>
+...
+<plugin>
+    <artifactId>maven-compiler-plugin</artifactId>
+    <configuration>
+        <compilerArgs>
+            <arg>-Asimplebuilder.skip=${simplebuilder.skip}</arg>
+        </compilerArgs>
+    </configuration>
+</plugin>
+```
+
+```xml
+<!-- child module that should skip -->
+<properties>
+    <simplebuilder.skip>true</simplebuilder.skip>
+</properties>
+```
+
+Ad-hoc for one build: `mvn compile -Dsimplebuilder.skip=true`.
+
+**Limitation**: modules whose code *uses* generated builders will not compile when skipped — the
+switch is meant for modules without builders or for troubleshooting.
+
+---
+
 ### Reliability
 
 #### `strict`

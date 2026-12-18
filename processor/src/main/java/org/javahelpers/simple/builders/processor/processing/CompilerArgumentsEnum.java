@@ -191,6 +191,10 @@ public enum CompilerArgumentsEnum implements CompilerOption {
    */
   DEACTIVATE_GENERATION_COMPONENTS("deactivateGenerationComponents"),
 
+  // === Processor Switch ===
+  /** Option to skip the processor for a module entirely. */
+  SKIP("skip"),
+
   // === Debug Logging ===
   /** Option for verbose logging output. */
   VERBOSE("verbose"),
