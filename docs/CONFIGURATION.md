@@ -105,7 +105,7 @@ Builder properties come from the selected constructor's parameters and eligible 
 - Be non-static, non-private, and accessible from the generated builder's package.
 - Not be annotated with `@IgnoreInBuilder`.
 
-Prefix-free methods such as `name(String)` are never setters, even when a matching field or getter exists. Constructor-backed properties are not duplicated by matching setters.
+Prefix-free methods such as `name(String)` are not setters unless explicitly mapped with `@BuilderProperty`. Constructor-backed properties are not duplicated by matching setters.
 
 ### `@IgnoreInBuilder`
 
@@ -116,11 +116,19 @@ Prefix-free methods such as `name(String)` are never setters, even when a matchi
 - An annotated constructor is excluded from automatic selection; the largest accessible, non-ignored constructor is used. Combining `@IgnoreInBuilder` with `@SimpleBuilderConstructor` on the same constructor skips builder generation with a warning, or an error in strict mode. If no accessible, non-ignored constructor exists, builder generation fails (a warning by default, an error in strict mode).
 - **Known limitation ([#437](https://github.com/java-helpers/simple-builders/issues/437)):** the generated copy constructor still uses ignored getters to read existing property values.
 
+### `@BuilderProperty`
+
+`org.javahelpers.simple.builders.core.annotations.BuilderProperty` assigns an explicit builder-property name on a setter, getter, or constructor parameter. The explicit name takes priority over JavaBeans name detection. It also allows a prefix-free one-argument `void` method to act as a setter.
+
+Annotated getters must take no parameters and return either the property type `T` or `Optional<T>`. An `Optional` empty value leaves the copied property unset, so builder defaults still apply. When the property type itself is `Optional<T>`, the value is copied directly as before.
+
+Invalid or conflicting explicit mappings are compile errors. An annotated setter for a constructor-backed property produces a warning because the constructor parameter wins; an annotated getter without a writable property also produces a warning. Getters annotated with `@IgnoreInBuilder` remain excluded.
+
 ### Reserved-word Property Names
 
 When a setter-derived name is not a legal Java identifier, a matching getter supplies a legal builder property name ([#418](https://github.com/java-helpers/simple-builders/issues/418)). For example, `setStatic(boolean)` together with `isStatic()` produces `isStatic(boolean)` on the builder, or `withIsStatic(boolean)` when `setterPrefix = "with"`; `build()` still calls the DTO's `setStatic`.
 
-Matching getters must be accessible, take no parameters, and return exactly the setter parameter's type. Eligible getters are considered in deterministic order: `is*`, then `get*`, then accessor-style methods. Ignored getters are excluded; getter-derived names that are still illegal are skipped. If no usable getter supplies a legal name, the property is skipped with a warning, or an error in strict mode.
+Matching getters must be accessible, take no parameters, and return the setter parameter's type or an `Optional` of that type. Eligible getters are considered in deterministic order: `is*`, then `get*`, then accessor-style methods. Ignored getters are excluded; getter-derived names that are still illegal are skipped. If no usable getter supplies a legal name, the property is skipped with a warning, or an error in strict mode.
 
 ## Template Annotations
 

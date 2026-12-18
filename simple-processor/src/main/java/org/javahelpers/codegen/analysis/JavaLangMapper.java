@@ -116,7 +116,21 @@ public final class JavaLangMapper {
    */
   public static MethodParameterDto map2MethodParameter(
       VariableElement param, TypeMappingContext context) {
-    TypeMirror typeMirror = param.asType();
+    return map2MethodParameter(param, param.asType(), context);
+  }
+
+  /**
+   * Maps a method or constructor parameter with an externally resolved type. Use this when the
+   * parameter type must be substituted in a receiver context (inherited generic members); the
+   * parameter name and constructor metadata still come from the element.
+   *
+   * @param param the parameter element
+   * @param typeMirror the resolved parameter type
+   * @param context the type mapping context
+   * @return MethodParameterDto of the parameter, or null if the type cannot be mapped
+   */
+  public static MethodParameterDto map2MethodParameter(
+      VariableElement param, TypeMirror typeMirror, TypeMappingContext context) {
     TypeName typeName = extractType(typeMirror, context);
     if (typeName == null) {
       return null;
