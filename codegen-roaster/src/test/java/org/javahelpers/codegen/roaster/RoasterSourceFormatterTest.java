@@ -33,7 +33,6 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.stream.Stream;
-import org.javahelpers.codegen.enums.FormattingMode;
 import org.javahelpers.codegen.testing.CapturingProcessingLogger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -58,13 +57,13 @@ class RoasterSourceFormatterTest {
   /** Minimal compilable input used when a test only needs to trigger profile initialization. */
   private static final String TESTDATA_CODE = "class A {}";
 
-  private RoasterSourceFormatter createFormatter(FormattingMode mode) {
+  private RoasterSourceFormatter createFormatter(RoasterFormattingMode mode) {
     return new RoasterSourceFormatter(CapturingProcessingLogger.create().logger(), mode);
   }
 
   @Test
   void format_noneMode_returnsRawSourceUnchanged() {
-    RoasterSourceFormatter formatter = createFormatter(FormattingMode.NONE);
+    RoasterSourceFormatter formatter = createFormatter(RoasterFormattingMode.NONE);
     // Input is intentionally misformatted so that any active formatter would change it;
     // NONE mode must return it verbatim.
     String raw =
@@ -77,7 +76,7 @@ class RoasterSourceFormatterTest {
 
   @Test
   void lightweightFormat_convertsTabsToSpaces() {
-    RoasterSourceFormatter formatter = createFormatter(FormattingMode.LIGHTWEIGHT);
+    RoasterSourceFormatter formatter = createFormatter(RoasterFormattingMode.LIGHTWEIGHT);
     String input =
         """
         package test;
@@ -103,7 +102,7 @@ class RoasterSourceFormatterTest {
 
   @Test
   void lightweightFormat_collapsesConsecutiveBlankLines() {
-    RoasterSourceFormatter formatter = createFormatter(FormattingMode.LIGHTWEIGHT);
+    RoasterSourceFormatter formatter = createFormatter(RoasterFormattingMode.LIGHTWEIGHT);
     String input =
         """
         package test;
@@ -120,7 +119,7 @@ class RoasterSourceFormatterTest {
 
   @Test
   void lightweightFormat_preservesSingleBlankLine() {
-    RoasterSourceFormatter formatter = createFormatter(FormattingMode.LIGHTWEIGHT);
+    RoasterSourceFormatter formatter = createFormatter(RoasterFormattingMode.LIGHTWEIGHT);
     String input =
         """
         package test;
@@ -136,7 +135,7 @@ class RoasterSourceFormatterTest {
   @ParameterizedTest(name = "{2}")
   @MethodSource("javadocFormattingCases")
   void lightweightFormat_javadocFormatting(String input, String expected, String description) {
-    RoasterSourceFormatter formatter = createFormatter(FormattingMode.LIGHTWEIGHT);
+    RoasterSourceFormatter formatter = createFormatter(RoasterFormattingMode.LIGHTWEIGHT);
     String result = formatter.lightweightFormat(input);
     assertEquals(expected, result.strip(), "Case: " + description);
   }
@@ -351,14 +350,14 @@ class RoasterSourceFormatterTest {
 
   @Test
   void lightweightFormat_handlesEmptyInput() {
-    RoasterSourceFormatter formatter = createFormatter(FormattingMode.LIGHTWEIGHT);
+    RoasterSourceFormatter formatter = createFormatter(RoasterFormattingMode.LIGHTWEIGHT);
     String result = formatter.lightweightFormat("");
     assertEquals("", result, "Empty input should produce empty output");
   }
 
   @Test
   void lightweightFormat_handlesMixedTabsAndSpaces() {
-    RoasterSourceFormatter formatter = createFormatter(FormattingMode.LIGHTWEIGHT);
+    RoasterSourceFormatter formatter = createFormatter(RoasterFormattingMode.LIGHTWEIGHT);
     String input =
         """
         package test;
@@ -377,7 +376,7 @@ class RoasterSourceFormatterTest {
 
   @Test
   void lightweightFormat_splitsConcatenatedImportAndClassDeclaration() {
-    RoasterSourceFormatter formatter = createFormatter(FormattingMode.LIGHTWEIGHT);
+    RoasterSourceFormatter formatter = createFormatter(RoasterFormattingMode.LIGHTWEIGHT);
     String input =
         """
         package test;
@@ -407,7 +406,7 @@ class RoasterSourceFormatterTest {
 
   @Test
   void lightweightFormat_splitsConcatenatedClosingBraces() {
-    RoasterSourceFormatter formatter = createFormatter(FormattingMode.LIGHTWEIGHT);
+    RoasterSourceFormatter formatter = createFormatter(RoasterFormattingMode.LIGHTWEIGHT);
     String input =
         """
         package test;
@@ -437,7 +436,7 @@ class RoasterSourceFormatterTest {
 
   @Test
   void lightweightFormat_splitsConcatenatedPackageAndImport() {
-    RoasterSourceFormatter formatter = createFormatter(FormattingMode.LIGHTWEIGHT);
+    RoasterSourceFormatter formatter = createFormatter(RoasterFormattingMode.LIGHTWEIGHT);
     String input =
         """
         package test;import java.util.List;
@@ -466,7 +465,7 @@ class RoasterSourceFormatterTest {
 
   @Test
   void lightweightFormat_splitsTripleConcatenatedClosingBraces() {
-    RoasterSourceFormatter formatter = createFormatter(FormattingMode.LIGHTWEIGHT);
+    RoasterSourceFormatter formatter = createFormatter(RoasterFormattingMode.LIGHTWEIGHT);
     String input =
         """
         package test;
@@ -489,7 +488,7 @@ class RoasterSourceFormatterTest {
 
   @Test
   void lightweightFormat_splitsConcatenatedImportAndJavadocWithPrecedingLine() {
-    RoasterSourceFormatter formatter = createFormatter(FormattingMode.LIGHTWEIGHT);
+    RoasterSourceFormatter formatter = createFormatter(RoasterFormattingMode.LIGHTWEIGHT);
     String input =
         """
         package test;
@@ -511,7 +510,7 @@ class RoasterSourceFormatterTest {
 
   @Test
   void format_lightweightMode_usesLightweightFormat() {
-    RoasterSourceFormatter formatter = createFormatter(FormattingMode.LIGHTWEIGHT);
+    RoasterSourceFormatter formatter = createFormatter(RoasterFormattingMode.LIGHTWEIGHT);
     String input =
         """
         package test;
@@ -527,7 +526,7 @@ class RoasterSourceFormatterTest {
     CapturingProcessingLogger capturing = CapturingProcessingLogger.createDebugEnabled();
     RoasterSourceFormatter formatter =
         new RoasterSourceFormatter(
-            capturing.logger(), FormattingMode.NONE, "nonexistent-profile.xml");
+            capturing.logger(), RoasterFormattingMode.NONE, "nonexistent-profile.xml");
     String input =
         """
         package test;
@@ -546,7 +545,7 @@ class RoasterSourceFormatterTest {
   void format_jdtMode_withProfile_producesFormattedOutput() {
     CapturingProcessingLogger capturing = CapturingProcessingLogger.createDebugEnabled();
     RoasterSourceFormatter formatter =
-        new RoasterSourceFormatter(capturing.logger(), FormattingMode.JDT);
+        new RoasterSourceFormatter(capturing.logger(), RoasterFormattingMode.JDT);
     String input =
         """
         package test;
@@ -563,7 +562,7 @@ class RoasterSourceFormatterTest {
   void constructor_lightweightMode_missingProfile_noFallbackWarning() {
     CapturingProcessingLogger capturing = CapturingProcessingLogger.createDebugEnabled();
     new RoasterSourceFormatter(
-            capturing.logger(), FormattingMode.LIGHTWEIGHT, "nonexistent-profile.xml")
+            capturing.logger(), RoasterFormattingMode.LIGHTWEIGHT, "nonexistent-profile.xml")
         .format(TESTDATA_CODE);
     capturing.assertMessage("OTHER: [DEBUG] Using lightweight source formatting.");
   }
@@ -571,7 +570,8 @@ class RoasterSourceFormatterTest {
   @Test
   void constructor_missingProfile_logsProfileNotFoundWarning() {
     CapturingProcessingLogger capturing = CapturingProcessingLogger.create();
-    new RoasterSourceFormatter(capturing.logger(), FormattingMode.JDT, "nonexistent-profile.xml")
+    new RoasterSourceFormatter(
+            capturing.logger(), RoasterFormattingMode.JDT, "nonexistent-profile.xml")
         .format(TESTDATA_CODE);
     capturing.assertMessage(
         "WARNING: Eclipse formatter profile 'nonexistent-profile.xml' was not found as a file or classpath resource; falling back to the bundled profile.");
@@ -588,8 +588,9 @@ class RoasterSourceFormatterTest {
 
     CapturingProcessingLogger capturing = CapturingProcessingLogger.createDebugEnabled();
     RoasterSourceFormatter formatter =
-        new RoasterSourceFormatter(capturing.logger(), FormattingMode.JDT, profilePath.toString());
-    RoasterSourceFormatter defaultFormatter = createFormatter(FormattingMode.JDT);
+        new RoasterSourceFormatter(
+            capturing.logger(), RoasterFormattingMode.JDT, profilePath.toString());
+    RoasterSourceFormatter defaultFormatter = createFormatter(RoasterFormattingMode.JDT);
     String input =
         """
         package test;
@@ -613,7 +614,7 @@ class RoasterSourceFormatterTest {
     CapturingProcessingLogger capturing = CapturingProcessingLogger.createDebugEnabled();
     new RoasterSourceFormatter(
             capturing.logger(),
-            FormattingMode.JDT,
+            RoasterFormattingMode.JDT,
             RoasterSourceFormatter.DEFAULT_FORMATTER_PROFILE_RESOURCE)
         .format(TESTDATA_CODE);
     capturing.assertMessage(
@@ -624,7 +625,8 @@ class RoasterSourceFormatterTest {
   void constructor_missingProfile_fallsBackToBundledProfile() {
     CapturingProcessingLogger capturing = CapturingProcessingLogger.createDebugEnabled();
     RoasterSourceFormatter formatter =
-        new RoasterSourceFormatter(capturing.logger(), FormattingMode.JDT, "does/not/exist.xml");
+        new RoasterSourceFormatter(
+            capturing.logger(), RoasterFormattingMode.JDT, "does/not/exist.xml");
     String input =
         """
         package test;
@@ -642,7 +644,8 @@ class RoasterSourceFormatterTest {
   @Test
   void constructor_blankProfile_usesBundledDefault() {
     CapturingProcessingLogger capturing = CapturingProcessingLogger.createDebugEnabled();
-    new RoasterSourceFormatter(capturing.logger(), FormattingMode.JDT, "  ").format(TESTDATA_CODE);
+    new RoasterSourceFormatter(capturing.logger(), RoasterFormattingMode.JDT, "  ")
+        .format(TESTDATA_CODE);
     capturing.assertMessage(
         "OTHER: [DEBUG] Using JDT source formatting with Eclipse formatter profile 'eclipse-java-format.xml'.");
   }
@@ -651,7 +654,7 @@ class RoasterSourceFormatterTest {
   void constructor_malformedProfile_logsLoadFailureWarning() {
     CapturingProcessingLogger capturing = CapturingProcessingLogger.createDebugEnabled();
     new RoasterSourceFormatter(
-            capturing.logger(), FormattingMode.JDT, "eclipse-java-format-malformed.xml")
+            capturing.logger(), RoasterFormattingMode.JDT, "eclipse-java-format-malformed.xml")
         .format(TESTDATA_CODE);
     capturing.assertMessageMatching(
         w ->

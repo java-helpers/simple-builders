@@ -43,7 +43,6 @@ import org.javahelpers.codegen.CodeGenerationException;
 import org.javahelpers.codegen.GeneratedSourceFile;
 import org.javahelpers.codegen.GenerationEnvironment;
 import org.javahelpers.codegen.GenerationIssueReporter;
-import org.javahelpers.codegen.SourceFormatter;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.logging.PerformanceTracker;
 import org.javahelpers.codegen.logging.ProcessingLogger;
@@ -94,13 +93,16 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
   /** Reporter for problems found during generation; the reporter decides the severity. */
   private final GenerationIssueReporter issueReporter;
 
+  /** Formatter applied to every generated class, configured once for the compilation. */
+  private final SourceFormatter formatter;
+
   /**
    * Creates a code generator using the given generation environment.
    *
    * @param environment the generation environment providing processing environment, logger,
    *     performance tracker and issue reporter
    */
-  public RoasterCodeGenerator(GenerationEnvironment environment) {
+  public RoasterCodeGenerator(GenerationEnvironment environment, SourceFormatter formatter) {
     this.environment = Objects.requireNonNull(environment, "environment must not be null");
     this.logger = Objects.requireNonNull(environment.getLogger(), "logger must not be null");
     this.performanceTracker =
@@ -108,18 +110,17 @@ public class RoasterCodeGenerator implements ClassCodeGenerator {
             environment.getPerformanceTracker(), "performanceTracker must not be null");
     this.issueReporter =
         Objects.requireNonNull(environment.getIssueReporter(), "issueReporter must not be null");
+    this.formatter = Objects.requireNonNull(formatter, "formatter must not be null");
   }
 
   /**
    * Generates a class from the given class definition.
    *
    * @param classDef DTO containing all information to create the class
-   * @param formatter formats the generated source before it is written
    * @throws CodeGenerationException if there is an error in source code generation
    */
   @Override
-  public void generateClass(GenerationTargetClassDto classDef, SourceFormatter formatter)
-      throws CodeGenerationException {
+  public void generateClass(GenerationTargetClassDto classDef) throws CodeGenerationException {
     logger.debugStartOperation(
         "Code generation for class: %s", classDef.getTypeName().getClassName());
 

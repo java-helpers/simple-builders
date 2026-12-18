@@ -28,9 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import org.javahelpers.codegen.CodeGenerationException;
-import org.javahelpers.codegen.SourceFormatter;
 import org.javahelpers.codegen.enums.AccessModifier;
-import org.javahelpers.codegen.enums.FormattingMode;
 import org.javahelpers.codegen.logging.ProcessingLogger;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDtoBuilder;
@@ -78,12 +76,12 @@ class RoasterCodeGeneratorResilienceTest {
 
     ProcessingLogger logger = CapturingProcessingLogger.create().logger();
     RoasterCodeGenerator generator =
-        new RoasterCodeGenerator(TestingGenerationEnvironment.createUnwritable(logger));
+        new RoasterCodeGenerator(
+            TestingGenerationEnvironment.createUnwritable(logger),
+            new RoasterSourceFormatter(logger, RoasterFormattingMode.NONE));
 
-    SourceFormatter formatter = new RoasterSourceFormatter(logger, FormattingMode.NONE);
     CodeGenerationException thrown =
-        assertThrows(
-            CodeGenerationException.class, () -> generator.generateClass(classDef, formatter));
+        assertThrows(CodeGenerationException.class, () -> generator.generateClass(classDef));
     assertInstanceOf(RoasterMapperException.class, thrown.getCause());
   }
 
@@ -100,18 +98,17 @@ class RoasterCodeGeneratorResilienceTest {
         GenerationTargetClassDtoBuilder.create()
             .typeName("com.example", "DuplicateSignatureBuilder")
             .classAccessModifier(AccessModifier.PUBLIC)
-            .formattingMode(FormattingMode.NONE)
             .method(duplicateSignatureMethod("first"))
             .method(duplicateSignatureMethod("second"))
             .build();
 
     CapturingProcessingLogger capturing = CapturingProcessingLogger.create();
     RoasterCodeGenerator generator =
-        new RoasterCodeGenerator(TestingGenerationEnvironment.createUnwritable(capturing.logger()));
-
-    SourceFormatter formatter = new RoasterSourceFormatter(capturing.logger(), FormattingMode.NONE);
+        new RoasterCodeGenerator(
+            TestingGenerationEnvironment.createUnwritable(capturing.logger()),
+            new RoasterSourceFormatter(capturing.logger(), RoasterFormattingMode.NONE));
     // generation itself succeeds; only the file-write step fails on the stub's null source file
-    assertThrows(NullPointerException.class, () -> generator.generateClass(classDef, formatter));
+    assertThrows(NullPointerException.class, () -> generator.generateClass(classDef));
     capturing.assertMessage(
         "WARNING: Unexpected duplicate method signature: 'name(java.lang.String)'"
             + " — keeping first occurrence (safety net)");

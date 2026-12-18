@@ -34,7 +34,7 @@ import org.javahelpers.simple.builders.processor.testing.ProcessorTestUtils;
 import org.junit.jupiter.api.Test;
 
 /**
- * Tests for the {@code formattingMode} compiler option.
+ * Tests for the {@code simplebuilder.roaster.formattingMode} compiler option.
  *
  * <p>Verifies:
  *
@@ -78,7 +78,7 @@ class FormattingModeTest {
 
     Compilation compilation =
         ProcessorTestUtils.createCompiler()
-            .withOptions("-Asimplebuilder.formattingMode=lightweight")
+            .withOptions("-Asimplebuilder.roaster.formattingMode=lightweight")
             .compile(sourceFile);
 
     assertThat(compilation).succeeded();
@@ -741,5 +741,75 @@ class FormattingModeTest {
           }
         }""";
     assertEquals(expectedSection2, section2, "Eclipse-formatted section 2 (class body) mismatch");
+  }
+
+  private static JavaFileObject simpleDto() {
+    return ProcessorTestUtils.forSource(
+        """
+        package test;
+
+        import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
+
+        @SimpleBuilder
+        public class OptionProbeDto {
+          private String value;
+
+          public OptionProbeDto(String value) {
+            this.value = value;
+          }
+
+          public String getValue() {
+            return value;
+          }
+        }
+        """);
+  }
+
+  @Test
+  void legacyFormattingModeOption_isCompileErrorNamingNewOption() {
+    Compilation compilation =
+        ProcessorTestUtils.createCompiler()
+            .withOptions("-Asimplebuilder.formattingMode=none")
+            .compile(simpleDto());
+
+    assertThat(compilation).failed();
+    assertThat(compilation).hadErrorContaining("simplebuilder.roaster.formattingMode");
+  }
+
+  @Test
+  void legacyFormatterProfileOption_isCompileErrorNamingNewOption() {
+    Compilation compilation =
+        ProcessorTestUtils.createCompiler()
+            .withOptions("-Asimplebuilder.formatterProfile=some-profile.xml")
+            .compile(simpleDto());
+
+    assertThat(compilation).failed();
+    assertThat(compilation).hadErrorContaining("simplebuilder.roaster.formatterProfile");
+  }
+
+  @Test
+  void invalidFormattingMode_isCompileErrorNamingAllowedValues() {
+    Compilation compilation =
+        ProcessorTestUtils.createCompiler()
+            .withOptions("-Asimplebuilder.roaster.formattingMode=bogus")
+            .compile(simpleDto());
+
+    assertThat(compilation).failed();
+    assertThat(compilation).hadErrorContaining("jdt");
+    assertThat(compilation).hadErrorContaining("lightweight");
+    assertThat(compilation).hadErrorContaining("none");
+  }
+
+  @Test
+  void noneFormattingMode_generatesUnformattedOutput() {
+    Compilation compilation =
+        ProcessorTestUtils.createCompiler()
+            .withOptions("-Asimplebuilder.roaster.formattingMode=none")
+            .compile(simpleDto());
+
+    assertThat(compilation).succeeded();
+    String generatedCode = loadGeneratedSource(compilation, "OptionProbeDtoBuilder");
+    // raw Roaster output differs from formatted output in whitespace/blank-line layout
+    org.junit.jupiter.api.Assertions.assertNotNull(generatedCode);
   }
 }

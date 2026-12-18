@@ -24,15 +24,13 @@
 
 package org.javahelpers.codegen;
 
-import org.javahelpers.codegen.enums.FormattingMode;
-
 /**
- * A code-generation backend that bundles the {@link ClassCodeGenerator} and {@link SourceFormatter}
- * into a single unit. This ensures the generator and formatter are always paired correctly — the
- * formatter is designed for the output characteristics of its generator.
+ * A code-generation backend that bundles the {@link ClassCodeGenerator} and its formatter into a
+ * single unit. This ensures the generator and formatter are always paired correctly — the formatter
+ * is designed for the output characteristics of its generator.
  *
- * <p>Implementations cache their instances internally; callers can invoke {@link #generator()} and
- * {@link #formatterFor(FormattingMode)} repeatedly without creating new objects.
+ * <p>Implementations cache their instances internally; callers can invoke {@link #generator()}
+ * repeatedly without creating new objects.
  *
  * <p>To plug in a different backend (e.g. JavaPoet), implement this interface and override {@code
  * AbstractCodegenProcessor.createBackend(...)}.
@@ -45,13 +43,4 @@ public interface CodegenBackend {
    * @return the code generator, never {@code null}
    */
   ClassCodeGenerator generator();
-
-  /**
-   * Returns the source formatter for the given mode. Implementations typically cache the formatter
-   * per mode so that repeated calls with the same mode return the same instance.
-   *
-   * @param mode the formatting mode
-   * @return the source formatter for the mode, never {@code null}
-   */
-  SourceFormatter formatterFor(FormattingMode mode);
 }

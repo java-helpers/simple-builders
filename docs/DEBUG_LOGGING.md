@@ -103,7 +103,7 @@ The following is a verbatim excerpt of a real run (`mvn -pl example clean compil
 [INFO] [DEBUG] simple-builders: Processing element: SponsorDto
 [INFO] [DEBUG] simple-builders: ├─ Resolving configuration for element: SponsorDto
 [INFO] [DEBUG] simple-builders: │  ├─ Built-in template @SimpleBuilder found in DIRECT scope
-[INFO] [DEBUG] simple-builders: │  └─ Resulting configuration resolved: BuilderConfiguration[generateFieldSupplier=ENABLED,…,builderSuffix=Builder,formattingMode=jdt,strict=DISABLED,verbose=ENABLED]
+[INFO] [DEBUG] simple-builders: │  └─ Resulting configuration resolved: BuilderConfiguration[generateFieldSupplier=ENABLED,…,builderSuffix=Builder,strict=DISABLED,verbose=ENABLED]
 … (the same configuration-resolution steps repeat for each of the 12 elements)
 [INFO] [DEBUG] simple-builders: 12 of 12 annotated element(s) are inside the builderGenerationPackages scope.
 [INFO] [DEBUG] simple-builders: ├─ Processing element: SponsorDto

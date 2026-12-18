@@ -32,7 +32,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import javax.annotation.processing.ProcessingEnvironment;
-import org.apache.commons.lang3.StringUtils;
 
 /**
  * The compiler options a processor declares, in one place.
@@ -44,15 +43,11 @@ public final class ProcessorOptionRegistry {
 
   private final Set<CompilerOption> options;
   private final CompilerOption verboseOption;
-  private final CompilerOption formatterProfileOption;
 
   private ProcessorOptionRegistry(
-      Collection<? extends CompilerOption> options,
-      CompilerOption verboseOption,
-      CompilerOption formatterProfileOption) {
+      Collection<? extends CompilerOption> options, CompilerOption verboseOption) {
     this.options = Collections.unmodifiableSet(new LinkedHashSet<>(options));
     this.verboseOption = verboseOption;
-    this.formatterProfileOption = formatterProfileOption;
   }
 
   /**
@@ -61,12 +56,11 @@ public final class ProcessorOptionRegistry {
    * @param options the processor's compiler options
    */
   public ProcessorOptionRegistry(Collection<? extends CompilerOption> options) {
-    this(options, null, null);
+    this(options, null);
   }
 
   /**
-   * A builder for a registry with the framework-level options wired: the verbose flag and the
-   * formatter profile option.
+   * A builder for a registry with the framework-level verbose option wired.
    *
    * @return a new builder
    */
@@ -76,8 +70,8 @@ public final class ProcessorOptionRegistry {
 
   /**
    * All supported option names: both the javac-style {@code -A} option name and the legacy
-   * compiler-argument spelling of every declared option, including the framework-wired verbose and
-   * formatter-profile options.
+   * compiler-argument spelling of every declared option, including the framework-wired verbose
+   * option.
    *
    * @return the supported option names for {@code AbstractProcessor.getSupportedOptions()}
    */
@@ -87,7 +81,7 @@ public final class ProcessorOptionRegistry {
       supported.add(option.getOptionName());
       supported.add(option.getCompilerArgument());
     }
-    for (CompilerOption wired : Arrays.asList(verboseOption, formatterProfileOption)) {
+    for (CompilerOption wired : Arrays.asList(verboseOption)) {
       if (wired != null) {
         supported.add(wired.getOptionName());
         supported.add(wired.getCompilerArgument());
@@ -119,24 +113,10 @@ public final class ProcessorOptionRegistry {
     return verboseOption != null && reader.readBooleanValue(verboseOption);
   }
 
-  /**
-   * The configured source-formatter profile name, or {@code null} when no formatter profile option
-   * was declared or set.
-   *
-   * @param reader the option value reader
-   * @return the trimmed profile name, or {@code null}
-   */
-  public String formatterProfile(CompilerArgumentsReader reader) {
-    return formatterProfileOption != null
-        ? StringUtils.trimToNull(reader.readValue(formatterProfileOption))
-        : null;
-  }
-
   /** Builder for {@link ProcessorOptionRegistry}. */
   public static final class Builder {
     private Collection<? extends CompilerOption> options = List.of();
     private CompilerOption verboseOption;
-    private CompilerOption formatterProfileOption;
 
     /** The processor's declared compiler options. */
     public Builder options(Collection<? extends CompilerOption> options) {
@@ -150,15 +130,9 @@ public final class ProcessorOptionRegistry {
       return this;
     }
 
-    /** The option that names the source-formatter profile. */
-    public Builder formatterProfileOption(CompilerOption formatterProfileOption) {
-      this.formatterProfileOption = formatterProfileOption;
-      return this;
-    }
-
     /** Builds the registry. */
     public ProcessorOptionRegistry build() {
-      return new ProcessorOptionRegistry(options, verboseOption, formatterProfileOption);
+      return new ProcessorOptionRegistry(options, verboseOption);
     }
   }
 }

@@ -34,7 +34,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
 import org.javahelpers.codegen.enums.AccessModifier;
-import org.javahelpers.codegen.enums.FormattingMode;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
 import org.javahelpers.codegen.model.imports.RegularImport;
@@ -115,14 +114,12 @@ class GenerationTargetClassDtoBuilderTest {
         GenerationTargetClassDtoBuilder.create()
             .typeName("test", "AnnotatedBuilder")
             .classAccessModifier(AccessModifier.PUBLIC)
-            .formattingMode(FormattingMode.NONE)
             .classJavadoc("Builder for {@link Person}.")
             .superType("test", "AbstractBuilder")
             .build();
 
     assertEquals(new TypeName("test", "AnnotatedBuilder"), dto.getTypeName());
     assertEquals(AccessModifier.PUBLIC, dto.getClassAccessModifier());
-    assertEquals(FormattingMode.NONE, dto.getFormattingMode());
     assertEquals("Builder for {@link Person}.", dto.getClassJavadoc().getDescription());
     assertEquals(new TypeName("test", "AbstractBuilder"), dto.getSuperType());
   }
@@ -146,7 +143,6 @@ class GenerationTargetClassDtoBuilderTest {
     assertNull(dto.getClassAccessModifier());
     assertNull(dto.getClassJavadoc());
     assertNull(dto.getSuperType());
-    assertNull(dto.getFormattingMode());
   }
 
   @Test

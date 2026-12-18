@@ -36,7 +36,6 @@ import java.util.Map;
 import java.util.Set;
 import javax.tools.JavaFileObject;
 import org.javahelpers.codegen.enums.AccessModifier;
-import org.javahelpers.codegen.enums.FormattingMode;
 import org.javahelpers.codegen.enums.OptionState;
 import org.javahelpers.codegen.testing.FormatterProfileTestUtils;
 import org.javahelpers.codegen.testing.ProcessorAsserts;
@@ -114,7 +113,6 @@ class ConfigurationProcessingTest {
     assertEquals(AccessModifier.PACKAGE_PRIVATE, config.getMethodAccess());
     assertEquals("Builder", config.getBuilderSuffix());
     assertEquals("", config.getSetterPrefix());
-    assertEquals("lightweight", config.formattingMode());
     assertEquals(Set.of("a.b"), config.getBuilderGenerationPackagesSet());
     assertEquals(Set.of("c.d"), config.getBuilderUsagePackagesSet());
   }
@@ -137,7 +135,7 @@ class ConfigurationProcessingTest {
             """);
     Compilation compilation =
         ProcessorTestUtils.createCompiler()
-            .withOptions("-Asimplebuilder.formatterProfile=" + profilePath)
+            .withOptions("-Asimplebuilder.roaster.formatterProfile=" + profilePath)
             .compile(source);
 
     assertThat(compilation).succeeded();
@@ -183,8 +181,6 @@ class ConfigurationProcessingTest {
         // Naming
         .builderSuffix("Builder")
         .setterPrefix("")
-        // Formatting
-        .formattingMode("lightweight")
         // Builder scoping
         .builderGenerationPackages("a.b")
         .builderUsagePackages("c.d")
@@ -626,50 +622,6 @@ class ConfigurationProcessingTest {
     assertEquals("with", merged.getSetterPrefix(), "Override should win for setterPrefix");
     assertEquals(Set.of("override.pkg"), merged.getBuilderGenerationPackagesSet());
     assertEquals(Set.of("base.lib"), merged.getBuilderUsagePackagesSet());
-  }
-
-  /** Merge logic test for formattingMode: Annotation value must override compiler arg default. */
-  @Test
-  void configurationMerge_FormattingMode_MustRespectPriority() {
-    // Given: Base config with no formattingMode (inherit from compiler arg)
-    BuilderConfiguration base = BuilderConfiguration.builder().build();
-
-    // When: Merge with override that sets formattingMode
-    BuilderConfiguration override = BuilderConfiguration.builder().formattingMode("none").build();
-
-    BuilderConfiguration merged = base.merge(override);
-
-    // Then: Override should win
-    assertEquals("none", merged.formattingMode(), "Override should win for formattingMode");
-
-    // And: formattingModeEnum should return the override value
-    assertEquals(
-        FormattingMode.NONE,
-        merged.formattingModeEnum(),
-        "Annotation formattingMode should override compiler arg fallback");
-  }
-
-  /** formattingModeEnum test: Null/blank formattingMode should default to JDT. */
-  @Test
-  void formattingModeEnum_WhenUnset_ShouldDefaultToJdt() {
-    BuilderConfiguration config = BuilderConfiguration.builder().build();
-
-    assertEquals(
-        FormattingMode.JDT,
-        config.formattingModeEnum(),
-        "Null formattingMode should default to JDT");
-  }
-
-  /** formattingModeEnum test: Set formattingMode should be resolved. */
-  @Test
-  void formattingModeEnum_WhenSet_ShouldReturnSetValue() {
-    BuilderConfiguration config =
-        BuilderConfiguration.builder().formattingMode("lightweight").build();
-
-    assertEquals(
-        FormattingMode.LIGHTWEIGHT,
-        config.formattingModeEnum(),
-        "Set formattingMode should be resolved correctly");
   }
 
   /**

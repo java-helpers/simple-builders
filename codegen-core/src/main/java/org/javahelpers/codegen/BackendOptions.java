@@ -22,24 +22,26 @@
  * SOFTWARE.
  */
 
-/**
- * Formats generated source code before it is written to disk.
- *
- * <p>The generic formatting seam of the code generation layer: callers pick the formatter
- * implementation matching the target's formatting mode and pass it to {@link
- * ClassCodeGenerator#generateClass}. Formatting-heavy backends may implement richer formatters
- * behind this interface.
- */
 package org.javahelpers.codegen;
 
+import java.util.Optional;
+
+/**
+ * Minimal read-only view of the compiler options scoped to one backend (the keys below {@code
+ * <prefix>.<backend-id>.}). The backend reads and validates its own settings through this view; the
+ * processing framework supplies the scoping. The full backend-provider SPI follows in #366.
+ */
 @FunctionalInterface
-public interface SourceFormatter {
+public interface BackendOptions {
+
+  /** A view without any options. */
+  BackendOptions EMPTY = key -> Optional.empty();
 
   /**
-   * Formats generated source code.
+   * Reads one scoped option value.
    *
-   * @param rawSource the unformatted source code
-   * @return the formatted source code
+   * @param key the option key below the backend's scope (e.g. {@code "formattingMode"})
+   * @return the trimmed value, or empty when the option is not set
    */
-  String format(String rawSource);
+  Optional<String> get(String key);
 }

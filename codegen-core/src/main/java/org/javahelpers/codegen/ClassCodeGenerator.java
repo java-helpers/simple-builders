@@ -36,13 +36,5 @@ import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
  */
 public interface ClassCodeGenerator {
 
-  /**
-   * Generates a class from the given class definition and writes the source file.
-   *
-   * @param classDef DTO containing all information to create the class
-   * @param formatter formats the generated source before it is written
-   * @throws CodeGenerationException if there is an error in source code generation
-   */
-  void generateClass(GenerationTargetClassDto classDef, SourceFormatter formatter)
-      throws CodeGenerationException;
+  void generateClass(GenerationTargetClassDto classDef) throws CodeGenerationException;
 }

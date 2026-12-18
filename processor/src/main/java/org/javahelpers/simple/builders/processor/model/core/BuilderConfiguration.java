@@ -32,7 +32,6 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apache.commons.lang3.builder.ToStringStyle;
 import org.javahelpers.codegen.enums.AccessModifier;
-import org.javahelpers.codegen.enums.FormattingMode;
 import org.javahelpers.codegen.enums.OptionState;
 import org.javahelpers.codegen.model.core.PackageScopes;
 import org.javahelpers.codegen.processing.CodegenConfiguration;
@@ -82,8 +81,6 @@ import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
  * @param builderUsageSuffix Suffix for builder class name when referencing builders from the usage
  *     scope; null means fall back to {@code builderSuffix}
  * @param setterPrefix Prefix for setter method names
- * @param formattingMode Formatting mode for generated source code (null = inherit from compiler
- *     arg)
  * @param strict Strict/fail-fast generation mode
  * @param verbose Verbose diagnostic output
  */
@@ -122,7 +119,6 @@ public record BuilderConfiguration(
     String builderSuffix,
     String builderUsageSuffix,
     String setterPrefix,
-    String formattingMode,
     OptionState strict,
     OptionState verbose)
     implements CodegenConfiguration {
@@ -168,7 +164,6 @@ public record BuilderConfiguration(
           .usingFieldFunctionPrefill(ENABLED)
           .builderSuffix("Builder")
           .setterPrefix("")
-          .formattingMode(FormattingMode.JDT.getOptionValue())
           .strict(DISABLED)
           .verbose(DISABLED)
           .build();
@@ -342,10 +337,6 @@ public record BuilderConfiguration(
     return verbose == ENABLED;
   }
 
-  public FormattingMode formattingModeEnum() {
-    return FormattingMode.fromString(formattingMode);
-  }
-
   /**
    * Merges this configuration with another configuration.
    *
@@ -424,7 +415,6 @@ public record BuilderConfiguration(
         .builderSuffix(mergeString(other.builderSuffix, this.builderSuffix))
         .builderUsageSuffix(mergeString(other.builderUsageSuffix, this.builderUsageSuffix))
         .setterPrefix(mergeString(other.setterPrefix, this.setterPrefix))
-        .formattingMode(mergeString(other.formattingMode, this.formattingMode))
         .strict(mergeOptionState(other.strict, this.strict))
         .verbose(mergeOptionState(other.verbose, this.verbose))
         .build();
@@ -516,7 +506,6 @@ public record BuilderConfiguration(
         .appendIfNotEmpty("builderSuffix", builderSuffix)
         .appendIfNotEmpty("builderUsageSuffix", builderUsageSuffix)
         .appendIfNotEmpty("setterPrefix", setterPrefix)
-        .appendIfNotEmpty("formattingMode", formattingMode)
         .appendValueIfSet("strict", strict)
         .appendValueIfSet("verbose", verbose)
         .toString();
@@ -603,9 +592,6 @@ public record BuilderConfiguration(
     private String builderSuffix = null;
     private String builderUsageSuffix = null;
     private String setterPrefix = null;
-
-    // === Formatting ===
-    private String formattingMode = null;
 
     // === Builder Scoping ===
     private PackageScopes builderGenerationPackages = null;
@@ -935,11 +921,6 @@ public record BuilderConfiguration(
       return this;
     }
 
-    public Builder formattingMode(String value) {
-      this.formattingMode = StringUtils.trimToNull(value);
-      return this;
-    }
-
     public Builder strict(OptionState value) {
       this.strict = value;
       return this;
@@ -996,7 +977,6 @@ public record BuilderConfiguration(
           builderSuffix,
           builderUsageSuffix,
           setterPrefix,
-          formattingMode,
           strict,
           verbose);
     }

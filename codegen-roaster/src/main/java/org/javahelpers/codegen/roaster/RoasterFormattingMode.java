@@ -22,28 +22,18 @@
  * SOFTWARE.
  */
 
-package org.javahelpers.codegen.enums;
+package org.javahelpers.codegen.roaster;
 
 /**
- * Enum representing the formatting mode for generated source files.
- *
- * <p>This enum controls how the raw source code produced by the code generation backend is
- * post-processed before being written to disk. The actual post-processing is performed by the
- * {@link org.javahelpers.codegen.SourceFormatter} implementation supplied by the active backend.
- *
- * <p>Compiler option: {@code -Amydomain.formattingMode=JDT|LIGHTWEIGHT|NONE}
+ * Formatting mode of the Roaster backend. Formatting is a project-wide concern of the backend, so
+ * it cannot be set per generated type.
  */
-public enum FormattingMode {
+public enum RoasterFormattingMode {
 
-  /**
-   * Full Eclipse JDT formatter (default). Produces the highest quality output but is the slowest.
-   */
+  /** Full Eclipse JDT formatting with the formatter profile. */
   JDT("jdt"),
 
-  /**
-   * Lightweight post-processing. Applies minimal cosmetic fixes (tab-to-space conversion, blank
-   * line collapsing, javadoc asterisk prefixes) at a fraction of the cost of full formatting.
-   */
+  /** Lightweight formatting without a formatter profile. */
   LIGHTWEIGHT("lightweight"),
 
   /** No formatting at all. Returns the raw backend output without any post-processing. */
@@ -51,33 +41,32 @@ public enum FormattingMode {
 
   private final String optionValue;
 
-  FormattingMode(String optionValue) {
+  RoasterFormattingMode(String optionValue) {
     this.optionValue = optionValue;
   }
 
-  /** Returns the option string used in compiler arguments and annotations. */
+  /** Returns the option string used in compiler arguments. */
   public String getOptionValue() {
     return optionValue;
   }
 
   /**
-   * Parses a string into a {@link FormattingMode}.
+   * Parses the option value (case-insensitive, enum name or option string).
    *
-   * <p>Accepts case-insensitive matching of either the enum name or the option value. Returns
-   * {@link #JDT} as the default for unrecognized or null input.
-   *
-   * @param value the string to parse (e.g., "jdt", "LIGHTWEIGHT", "none")
-   * @return the matching FormattingMode, or {@link #JDT} if not recognized
+   * @param value the raw option value
+   * @return the mode, or null when the value is blank
+   * @throws IllegalArgumentException when the value names no valid mode
    */
-  public static FormattingMode fromString(String value) {
+  public static RoasterFormattingMode parse(String value) {
     if (value == null || value.isBlank()) {
-      return JDT;
+      return null;
     }
-    for (FormattingMode mode : values()) {
+    for (RoasterFormattingMode mode : values()) {
       if (mode.optionValue.equalsIgnoreCase(value) || mode.name().equalsIgnoreCase(value)) {
         return mode;
       }
     }
-    return JDT;
+    throw new IllegalArgumentException(
+        "invalid formatting mode '" + value + "': allowed values are 'jdt', 'lightweight', 'none'");
   }
 }

@@ -25,29 +25,50 @@
 package org.javahelpers.codegen.roaster;
 
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNotSame;
-import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import org.javahelpers.codegen.enums.FormattingMode;
+import java.util.Optional;
+import org.javahelpers.codegen.BackendOptions;
+import org.javahelpers.codegen.enums.AccessModifier;
+import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
+import org.javahelpers.codegen.model.core.GenerationTargetClassDtoBuilder;
 import org.javahelpers.codegen.testing.CapturingProcessingLogger;
 import org.javahelpers.codegen.testing.TestingGenerationEnvironment;
 import org.junit.jupiter.api.Test;
 
-/** Tests for {@link RoasterBackend}'s matched generator/formatter pair. */
+/** Tests for {@link RoasterBackend}'s generator/formatter pair and its option wiring. */
 class RoasterBackendTest {
 
+  private static final BackendOptions NONE_MODE =
+      key ->
+          RoasterOptions.FORMATTING_MODE_KEY.equals(key) ? Optional.of("none") : Optional.empty();
+
   @Test
-  void exposesGeneratorAndCachesFormatterPerMode() {
+  void exposesRoasterGenerator() {
     CapturingProcessingLogger capturing = CapturingProcessingLogger.create();
     RoasterBackend backend =
         new RoasterBackend(
-            TestingGenerationEnvironment.create(capturing.logger()), capturing.logger(), null);
+            TestingGenerationEnvironment.create(capturing.logger()),
+            capturing.logger(),
+            BackendOptions.EMPTY);
 
     assertInstanceOf(RoasterCodeGenerator.class, backend.generator());
-    RoasterSourceFormatter formatter =
-        (RoasterSourceFormatter) backend.formatterFor(FormattingMode.LIGHTWEIGHT);
-    // formatters are cached per mode, and distinct across modes
-    assertSame(formatter, backend.formatterFor(FormattingMode.LIGHTWEIGHT));
-    assertNotSame(formatter, backend.formatterFor(FormattingMode.NONE));
+  }
+
+  @Test
+  void appliesFormattingModeFromBackendOptions() throws Exception {
+    CapturingProcessingLogger capturing = CapturingProcessingLogger.create();
+    TestingGenerationEnvironment env = TestingGenerationEnvironment.create(capturing.logger());
+    RoasterBackend backend = new RoasterBackend(env, capturing.logger(), NONE_MODE);
+
+    GenerationTargetClassDto classDef =
+        GenerationTargetClassDtoBuilder.create()
+            .typeName("test", "Sample")
+            .classAccessModifier(AccessModifier.PUBLIC)
+            .build();
+    backend.generator().generateClass(classDef);
+
+    // with mode "none" the raw Roaster output is written - JDT would normalize the header layout
+    assertTrue(env.generatedSource().contains("public class Sample"), env.generatedSource());
   }
 }

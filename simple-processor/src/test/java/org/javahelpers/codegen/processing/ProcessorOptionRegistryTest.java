@@ -24,9 +24,7 @@
 
 package org.javahelpers.codegen.processing;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -62,24 +60,18 @@ class ProcessorOptionRegistryTest {
   }
 
   @Test
-  void builder_wiresVerboseAndFormatterProfile() {
+  void builder_wiresVerbose() {
     ProcessorOptionRegistry registry =
         ProcessorOptionRegistry.builder()
             .options(List.of(option("alpha")))
             .verboseOption(option("verbose"))
-            .formatterProfileOption(option("formatter"))
             .build();
-    assertTrue(registry.supportedOptions().containsAll(List.of("verbose", "formatter", "alpha")));
+    assertTrue(registry.supportedOptions().containsAll(List.of("verbose", "alpha")));
 
     assertTrue(
         registry.isVerboseRequested(
             new CompilerArgumentsReader(
                 ProcessingEnvironmentStub.create(Map.of("testdomain.verbose", "true")))));
-    assertEquals(
-        "compact",
-        registry.formatterProfile(
-            new CompilerArgumentsReader(
-                ProcessingEnvironmentStub.create(Map.of("formatter", " compact ")))));
   }
 
   @Test
@@ -88,7 +80,6 @@ class ProcessorOptionRegistryTest {
     CompilerArgumentsReader reader =
         new CompilerArgumentsReader(ProcessingEnvironmentStub.create(Map.of()));
     assertFalse(registry.isVerboseRequested(reader));
-    assertNull(registry.formatterProfile(reader));
   }
 
   @Test

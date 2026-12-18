@@ -76,7 +76,7 @@ import org.javahelpers.codegen.validation.GenerationTargetValidator;
  *     target  = mapToTargetSpecification(def, cfg, ctx)  (per def)      [implement]
  *   loop 2 — generation:                                                [framework]
  *     for each target:
- *       existsGuard → engine.generate(target, formatterFor(target.mode))            [framework]
+ *       existsGuard → engine.generate(target)                                      [framework]
  *     onTaskGenerated(generation, ctx)                              [default: no-op]
  *   endRound(ctx)                                                       [default: no-op]
  *   last round: onProcessingOver(ctx)                                   [default: no-op]
@@ -124,14 +124,16 @@ public abstract class AbstractCodegenProcessor<
     CompilerArgumentsReader reader = new CompilerArgumentsReader(processingEnv);
     this.logger = createLogger(processingEnv, reader);
     this.context = createContext(processingEnv, reader, logger);
-    String formatterProfile = optionRegistry().formatterProfile(reader);
+    CodegenBackendResolver.reportLegacyFormattingOptions(
+        processingEnv, CodegenBackendResolver.deriveOptionPrefix(optionRegistry()), context::error);
     this.backend =
         CodegenBackendResolver.resolve(
             processingEnv,
             logger,
             context.getPerformanceTracker(),
             context::reportBasedOnStrictMode,
-            formatterProfile);
+            context::error,
+            optionRegistry());
 
     this.supportedJdk = verifySupportedJdk();
   }
@@ -336,7 +338,7 @@ public abstract class AbstractCodegenProcessor<
       throws CodeGenerationException {
     assertTargetDoesNotExist(target);
     GenerationTargetValidator.validate(target, this::isRepeatableAnnotation);
-    backend.generator().generateClass(target, backend.formatterFor(target.getFormattingMode()));
+    backend.generator().generateClass(target);
   }
 
   private Optional<Boolean> isRepeatableAnnotation(String qualifiedName) {

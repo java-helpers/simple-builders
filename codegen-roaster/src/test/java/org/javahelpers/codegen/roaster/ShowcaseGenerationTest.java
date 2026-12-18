@@ -28,7 +28,6 @@ import static org.javahelpers.codegen.roaster.RoasterCodeGeneratorTest.assertGen
 
 import java.util.List;
 import org.javahelpers.codegen.enums.AccessModifier;
-import org.javahelpers.codegen.enums.FormattingMode;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDtoBuilder;
 import org.junit.jupiter.api.Test;
@@ -45,7 +44,6 @@ class ShowcaseGenerationTest {
         GenerationTargetClassDtoBuilder.create()
             .typeName("example.profile", "UserProfile")
             .classAccessModifier(AccessModifier.PUBLIC)
-            .formattingMode(FormattingMode.NONE)
             .classJavadoc(j -> j.description("A user's display name and tags."))
             .classAnnotation(
                 annotation ->

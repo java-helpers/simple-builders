@@ -160,7 +160,7 @@ def run_one(run_index: int, profile: str, use_tracking: bool, report_dir: Path,
             f"-Dsimplebuilder.performanceOutputFile={report_file}",
         ])
     if is_simple_builders and formatting_mode:
-        cmd.append(f"-Dsimplebuilder.formattingMode={formatting_mode}")
+        cmd.append(f"-Dsimplebuilder.roaster.formattingMode={formatting_mode}")
 
     result = subprocess.run(
         cmd,

@@ -97,8 +97,7 @@ import org.javahelpers.simple.builders.core.enums.OptionState;
             usingExistingBuilders = OptionState.DISABLED,
             usingFieldFunctionPrefill = OptionState.DISABLED,
             builderSuffix = "Builder",
-            setterPrefix = "",
-            formattingMode = "lightweight"))
+            setterPrefix = ""))
 @Retention(RetentionPolicy.CLASS)
 @Target(ElementType.TYPE)
 @Inherited

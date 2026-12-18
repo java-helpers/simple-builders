@@ -24,7 +24,9 @@
 
 package org.javahelpers.codegen.processing;
 
+import java.util.Optional;
 import javax.annotation.processing.ProcessingEnvironment;
+import org.javahelpers.codegen.BackendOptions;
 import org.javahelpers.codegen.CodegenBackend;
 import org.javahelpers.codegen.GenerationIssueReporter;
 import org.javahelpers.codegen.logging.PerformanceTracker;
@@ -48,23 +50,83 @@ final class CodegenBackendResolver {
    * Resolves the code-generation backend for the given environment.
    *
    * @param processingEnv the annotation processing environment
-   * @param logger the processing logger
+   * @param logger the logger
    * @param tracker the performance tracker
    * @param reporter the reporter for problems found during generation
-   * @param formatterProfile the configured Eclipse formatter profile location, or {@code null}
-   * @return the resolved backend
+   * @param errorReporter the reporter for invalid backend options (always a compile error)
+   * @param optionRegistry the processor's declared options, used to derive the option prefix
+   * @return the backend to use
    */
   static CodegenBackend resolve(
       ProcessingEnvironment processingEnv,
       ProcessingLogger logger,
       PerformanceTracker tracker,
       GenerationIssueReporter reporter,
-      String formatterProfile) {
+      GenerationIssueReporter errorReporter,
+      ProcessorOptionRegistry optionRegistry) {
+    String prefix = deriveOptionPrefix(optionRegistry);
+    AnnotationProcessingEnvironment environment =
+        new AnnotationProcessingEnvironment(processingEnv, logger, tracker, reporter);
     // For now: direct Roaster dependency.
     // #366: classpath detection (Roaster → JavaPoet → built-in lightweight)
-    return new RoasterBackend(
-        new AnnotationProcessingEnvironment(processingEnv, logger, tracker, reporter),
-        logger,
-        formatterProfile);
+    try {
+      return new RoasterBackend(
+          environment, logger, scopedBackendOptions(processingEnv, prefix, "roaster"));
+    } catch (IllegalArgumentException ex) {
+      // an invalid backend option value is a compile error naming the allowed values;
+      // generation continues with the defaults - compilation fails on the error anyway
+      errorReporter.report("%s", ex.getMessage());
+      return new RoasterBackend(environment, logger, BackendOptions.EMPTY);
+    }
+  }
+
+  /**
+   * Derives the processor's option prefix (the first dot-separated segment of its declared compiler
+   * arguments, e.g. {@code simplebuilder}).
+   */
+  static String deriveOptionPrefix(ProcessorOptionRegistry optionRegistry) {
+    return optionRegistry.supportedOptions().stream()
+        .filter(name -> name.contains("."))
+        .map(name -> name.substring(0, name.indexOf('.')))
+        .findFirst()
+        .orElse(null);
+  }
+
+  /**
+   * A read-only view of the options below {@code <prefix>.<backendId>.}, with the same precedence
+   * as every other option: system property first, then the compiler argument.
+   */
+  private static BackendOptions scopedBackendOptions(
+      ProcessingEnvironment processingEnv, String prefix, String backendId) {
+    if (prefix == null) {
+      return BackendOptions.EMPTY;
+    }
+    return key -> {
+      String fullKey = prefix + "." + backendId + "." + key;
+      String value = System.getProperty(fullKey);
+      if (value == null) {
+        value = processingEnv.getOptions().get(fullKey);
+      }
+      return Optional.ofNullable(value).map(String::trim).filter(v -> !v.isEmpty());
+    };
+  }
+
+  /**
+   * Reports a compile error for the pre-#514 formatting option names, which moved below the
+   * backend's scope.
+   */
+  static void reportLegacyFormattingOptions(
+      ProcessingEnvironment processingEnv, String prefix, GenerationIssueReporter reporter) {
+    if (prefix == null) {
+      return;
+    }
+    for (String legacyKey : new String[] {"formattingMode", "formatterProfile"}) {
+      String legacy = prefix + "." + legacyKey;
+      if (processingEnv.getOptions().containsKey(legacy) || System.getProperty(legacy) != null) {
+        reporter.report(
+            "Option '%s' was removed: formatting moved into the Roaster backend - use '%s.roaster.%s' instead",
+            legacy, prefix, legacyKey);
+      }
+    }
   }
 }

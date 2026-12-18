@@ -31,7 +31,7 @@
     <!-- Performance tracking disabled by default; enable with -Asimplebuilder.performanceTracking=true -->
     <simplebuilder.performanceTracking>false</simplebuilder.performanceTracking>
     <simplebuilder.performanceOutputFile></simplebuilder.performanceOutputFile>
-    <simplebuilder.formattingMode>jdt</simplebuilder.formattingMode>
+    <simplebuilder.roaster.formattingMode>jdt</simplebuilder.roaster.formattingMode>
 
     <plugin.maven.compiler.version>3.16.0</plugin.maven.compiler.version>
     <plugin.maven.deploy.version>3.2.0</plugin.maven.deploy.version>
@@ -151,7 +151,7 @@
                   <compilerArgs>
                     <arg>-Asimplebuilder.performanceTracking=${simplebuilder.performanceTracking}</arg>
                     <arg>-Asimplebuilder.performanceOutputFile=${simplebuilder.performanceOutputFile}</arg>
-                    <arg>-Asimplebuilder.formattingMode=${simplebuilder.formattingMode}</arg>
+                    <arg>-Asimplebuilder.roaster.formattingMode=${simplebuilder.roaster.formattingMode}</arg>
                   </compilerArgs>
                 </configuration>
               </execution>
@@ -191,7 +191,7 @@
                   <compilerArgs>
                     <arg>-Asimplebuilder.performanceTracking=${simplebuilder.performanceTracking}</arg>
                     <arg>-Asimplebuilder.performanceOutputFile=${simplebuilder.performanceOutputFile}</arg>
-                    <arg>-Asimplebuilder.formattingMode=${simplebuilder.formattingMode}</arg>
+                    <arg>-Asimplebuilder.roaster.formattingMode=${simplebuilder.roaster.formattingMode}</arg>
                   </compilerArgs>
                 </configuration>
               </execution>
