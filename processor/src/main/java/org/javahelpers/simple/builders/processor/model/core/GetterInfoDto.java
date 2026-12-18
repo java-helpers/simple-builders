@@ -43,8 +43,9 @@ import org.apache.commons.lang3.builder.ToStringStyle;
  *
  * @param getterName the simple name of the getter method; must not be {@code null}
  * @param deprecated whether the getter method is annotated {@code @Deprecated}
+ * @param optional whether the getter returns {@code Optional} of the property type
  */
-public record GetterInfoDto(String getterName, boolean deprecated)
+public record GetterInfoDto(String getterName, boolean deprecated, boolean optional)
     implements GetterInfoDtoBuilder.With {
 
   /**
@@ -55,6 +56,16 @@ public record GetterInfoDto(String getterName, boolean deprecated)
    */
   public GetterInfoDto {
     Objects.requireNonNull(getterName, "getterName must not be null");
+  }
+
+  /**
+   * Creates getter metadata without optional-return information.
+   *
+   * @param getterName the getter name
+   * @param deprecated whether the getter is deprecated
+   */
+  public GetterInfoDto(String getterName, boolean deprecated) {
+    this(getterName, deprecated, false);
   }
 
   /**
@@ -71,6 +82,7 @@ public record GetterInfoDto(String getterName, boolean deprecated)
     return new ToStringBuilder(this, ToStringStyle.SHORT_PREFIX_STYLE)
         .append("getterName", getterName)
         .append("deprecated", deprecated)
+        .append("optional", optional)
         .toString();
   }
 }

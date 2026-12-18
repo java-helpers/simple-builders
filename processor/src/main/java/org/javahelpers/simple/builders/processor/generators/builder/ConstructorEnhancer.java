@@ -30,6 +30,7 @@ import org.javahelpers.codegen.model.method.ConstructorDtoBuilder;
 import org.javahelpers.codegen.model.method.MethodCodeDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNamePrimitive;
+import org.javahelpers.simple.builders.core.util.TrackedValue;
 import org.javahelpers.simple.builders.processor.generators.BuilderEnhancer;
 import org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil;
 import org.javahelpers.simple.builders.processor.model.core.BuilderDefinitionDto;
@@ -105,6 +106,9 @@ public class ConstructorEnhancer implements BuilderEnhancer {
           .getGetterName()
           .ifPresent(
               getterName -> {
+                if (field.getGetterInfo().optional()) {
+                  builderDto.addStaticImport(TrackedValue.class, "initialValueOf");
+                }
                 // Field has a getter - use it
                 if (field.isNonNullable() && !(field.getFieldType() instanceof TypeNamePrimitive)) {
                   // Non-nullable non-primitive field - validate not null
@@ -119,10 +123,15 @@ public class ConstructorEnhancer implements BuilderEnhancer {
                   codeDto.addCodeBlockImport(IllegalArgumentException.class);
                 }
                 codeDto.append(
-                    """
-                    this.%s = TrackedValue.initialValue(instance.%s());
-                    """
-                        .formatted(fieldName, getterName));
+                    field.getGetterInfo().optional()
+                        ? """
+                          this.%s = TrackedValue.initialValueOf(instance.%s());
+                          """
+                            .formatted(fieldName, getterName)
+                        : """
+                          this.%s = TrackedValue.initialValue(instance.%s());
+                          """
+                            .formatted(fieldName, getterName));
               });
       // If no getter available - cannot initialize this field
       // Leave it unset (will use unsetValue() from field initializer)
