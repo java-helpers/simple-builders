@@ -37,9 +37,11 @@ import org.javahelpers.codegen.model.method.MethodParameterDto;
 import org.javahelpers.codegen.model.method.MethodParameterDtoBuilder;
 import org.javahelpers.codegen.model.type.GenericParameterDto;
 import org.javahelpers.codegen.model.type.TypeName;
+import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
 import org.javahelpers.codegen.model.type.TypeNameList;
 import org.javahelpers.codegen.model.type.TypeNameMap;
+import org.javahelpers.codegen.model.type.TypeNameNested;
 import org.javahelpers.codegen.model.type.TypeNameSet;
 import org.javahelpers.codegen.model.type.TypeNameVariable;
 import org.javahelpers.codegen.util.JavadocExampleValues;
@@ -626,5 +628,43 @@ public final class MethodGeneratorUtil {
   public static void addExampleChainFragmentTemplate(BuilderMethodDto methodDto, String template) {
     String fragment = template.replace("#{methodName}", methodDto.getMethodName());
     methodDto.setExampleChainFragment(fragment);
+  }
+
+  /**
+   * Whether a varargs parameter of {@code type} is non-reifiable and therefore needs
+   * {@code @SafeVarargs} to suppress the heap-pollution warning. Recurses through array components:
+   * an array of a non-reifiable type is non-reifiable itself.
+   *
+   * @param type type to check
+   * @return true when a varargs parameter of this type requires {@code @SafeVarargs}
+   */
+  public static boolean requiresSafeVarargs(TypeName type) {
+    if (type instanceof TypeNameArray arrayType) {
+      return requiresSafeVarargs(arrayType.getTypeOfArray());
+    }
+    if (type instanceof TypeNameNested nestedType) {
+      return requiresSafeVarargs(nestedType.getEnclosingType());
+    }
+    return type instanceof TypeNameGeneric || type instanceof TypeNameVariable;
+  }
+
+  /**
+   * Applies {@code @SafeVarargs} to a builder method if its last parameter type is an array whose
+   * element type is non-reifiable. An array type in last parameter position renders as varargs (the
+   * generation convention), so a non-reifiable array element turns the method into a non-reifiable
+   * varargs method — the annotation suppresses the heap-pollution warning. {@code @SafeVarargs}
+   * requires final on non-static methods, so final is set together with the annotation.
+   *
+   * @param method the builder method to annotate
+   * @param lastParameterType the type of the method's last parameter
+   */
+  public static void applySafeVarargsIfNeeded(BuilderMethodDto method, TypeName lastParameterType) {
+    if (lastParameterType instanceof TypeNameArray arrayType
+        && requiresSafeVarargs(arrayType.getTypeOfArray())) {
+      method.addAnnotation(SafeVarargs.class);
+      if (!method.isStatic()) {
+        method.setFinal(true);
+      }
+    }
   }
 }

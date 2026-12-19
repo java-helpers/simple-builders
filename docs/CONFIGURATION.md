@@ -512,7 +512,7 @@ PersonDtoBuilder name(String name) {  // Package-private
 
 **Default**: `ENABLED` | **Compiler Option**: `-Asimplebuilder.generateVarArgsHelpers=ENABLED|DISABLED`
 
-Generates varargs methods for List and Set fields for convenient multi-value initialization.
+Generates varargs methods for List and Set fields for convenient multi-value initialization. When the element type is parameterized or a type variable, the generated method is `final` and annotated with `@SafeVarargs` because the varargs array is only passed through to the collection factory.
 
 **When ENABLED**:
 ```java

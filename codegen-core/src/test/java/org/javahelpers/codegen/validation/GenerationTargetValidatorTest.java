@@ -44,11 +44,14 @@ import org.javahelpers.codegen.model.annotation.InterfaceName;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
 import org.javahelpers.codegen.model.core.GenerationTargetClassDtoBuilder;
 import org.javahelpers.codegen.model.imports.StaticImport;
+import org.javahelpers.codegen.model.method.MethodDto;
+import org.javahelpers.codegen.model.method.MethodDtoBuilder;
 import org.javahelpers.codegen.model.type.NestedTypeDto.NestedTypeKind;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
 import org.javahelpers.codegen.model.type.TypeNameNested;
+import org.javahelpers.codegen.model.type.TypeNamePrimitive;
 import org.javahelpers.codegen.model.type.TypeNameVariable;
 import org.javahelpers.codegen.model.type.TypeNameWildcard;
 import org.junit.jupiter.api.DynamicTest;
@@ -755,6 +758,52 @@ class GenerationTargetValidatorTest {
                                     p -> p.parameterName("second").parameterTypeName(String.class)))
                         .build()));
     assertTrue(thrown.getMessage().contains("Duplicate constructor signature"));
+  }
+
+  @Test
+  void safeVarargsAcceptedOnFinalStaticAndPrivateMethods() {
+    for (var method :
+        List.of(
+            buildSafeVarargsMethod(m -> m.isFinal(true)),
+            buildSafeVarargsMethod(m -> m.isStatic(true)),
+            buildSafeVarargsMethod(m -> m.modifier(AccessModifier.PRIVATE)))) {
+      assertDoesNotThrow(
+          () ->
+              GenerationTargetValidator.validate(
+                  GenerationTargetClassDtoBuilder.create()
+                      .typeName("com.example", "Host")
+                      .method(method)
+                      .build()));
+    }
+  }
+
+  @Test
+  void safeVarargsRejectedOnOverridableMethod() {
+    CodeGenerationException exception =
+        assertThrows(
+            CodeGenerationException.class,
+            () ->
+                GenerationTargetValidator.validate(
+                    GenerationTargetClassDtoBuilder.create()
+                        .typeName("com.example", "Host")
+                        .method(buildSafeVarargsMethod(m -> {}))
+                        .build()));
+    assertTrue(exception.getMessage().contains("neither final, static nor private"));
+  }
+
+  private static MethodDto buildSafeVarargsMethod(Consumer<MethodDtoBuilder> customizer) {
+    var builder =
+        MethodDtoBuilder.create()
+            .methodName("safe")
+            .returnType(TypeNamePrimitive.VOID)
+            .modifier(AccessModifier.PUBLIC)
+            .annotation(AnnotationDtoBuilder.create().annotationType(SafeVarargs.class).build())
+            .parameter(
+                p ->
+                    p.parameterName("values")
+                        .parameterTypeNameArray(new TypeNameGeneric(List.class, String.class)));
+    customizer.accept(builder);
+    return builder.build();
   }
 
   @Test

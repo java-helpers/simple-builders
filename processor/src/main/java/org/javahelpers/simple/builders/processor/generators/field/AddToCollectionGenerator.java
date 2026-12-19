@@ -37,6 +37,7 @@ import org.javahelpers.codegen.model.type.TypeNameList;
 import org.javahelpers.codegen.model.type.TypeNameSet;
 import org.javahelpers.simple.builders.processor.generators.MethodGenerator;
 import org.javahelpers.simple.builders.processor.generators.util.BuilderJavadocConstants;
+import org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil;
 import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBuilder;
@@ -155,6 +156,7 @@ public class AddToCollectionGenerator implements MethodGenerator {
             .parameter(el -> el.parameterName("element").parameterTypeName(elementType))
             .modifier(getMethodAccessModifier(context))
             .build();
+    MethodGeneratorUtil.applySafeVarargsIfNeeded(methodDto, elementType);
 
     String collectionImpl;
     TypeName collectionVarType;

@@ -43,6 +43,10 @@ import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.method.MethodParameterDtoBuilder;
 import org.javahelpers.codegen.model.type.GenericParameterDtoBuilder;
 import org.javahelpers.codegen.model.type.NestedTypeDto;
+import org.javahelpers.codegen.model.type.TypeNameArray;
+import org.javahelpers.codegen.model.type.TypeNameGeneric;
+import org.javahelpers.codegen.model.type.TypeNamePrimitive;
+import org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil;
 import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDtoBuilder;
 import org.javahelpers.simple.builders.processor.model.core.GetterInfoDtoBuilder;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
@@ -156,6 +160,42 @@ class ProcessorDtoBuilderCopyTest {
         ((org.javahelpers.simple.builders.core.util.TrackedValue<?>) field.get(builder)).isSet());
   }
 
+  @Test
+  void safeVarargsFinalitySurvivesEveryCopyPath() {
+    var parameterType = new TypeNameArray(new TypeNameGeneric(List.class, String.class));
+    BuilderMethodDto original =
+        BuilderMethodDtoBuilder.create()
+            .methodName("safe")
+            .returnType(TypeNamePrimitive.VOID)
+            .modifier(AccessModifier.PUBLIC)
+            .parameter(p -> p.parameterName("values").parameterTypeName(parameterType))
+            .build();
+    MethodGeneratorUtil.applySafeVarargsIfNeeded(original, parameterType);
+
+    for (BuilderMethodDto copy :
+        List.of(
+            original,
+            new BuilderMethodDtoBuilder(original).build(),
+            original.with(ignored -> {}),
+            original.with().build())) {
+      assertTrue(copy.isFinal());
+      assertEquals(original.getAnnotations(), copy.getAnnotations());
+      assertEquals(
+          SafeVarargs.class.getName(),
+          copy.getAnnotations().get(0).getAnnotationType().getFullQualifiedName());
+    }
+  }
+
+  @Test
+  void finalityCanBeConfiguredAndCleared() {
+    assertFalse(BuilderMethodDtoBuilder.create().build().isFinal());
+    assertTrue(BuilderMethodDtoBuilder.create().isFinal(true).build().isFinal());
+    BuilderMethodDto original = BuilderMethodDtoBuilder.create().isFinal(() -> true).build();
+    assertTrue(original.isFinal());
+    assertFalse(new BuilderMethodDtoBuilder(original).isFinal(false).build().isFinal());
+    assertFalse(original.with(b -> b.isFinal(() -> false)).isFinal());
+  }
+
   private static AnnotationDto annotation() {
     return AnnotationDtoBuilder.create()
         .annotationType(Deprecated.class)
@@ -174,6 +214,7 @@ class ProcessorDtoBuilderCopyTest {
             .returnType(String.class)
             .modifier(AccessModifier.PUBLIC)
             .isStatic(true)
+            .isFinal(true)
             .priority(71)
             .ordering(13)
             .constructorField(true)

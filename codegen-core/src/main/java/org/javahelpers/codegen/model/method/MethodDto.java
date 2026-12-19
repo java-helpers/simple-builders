@@ -51,6 +51,9 @@ public class MethodDto implements MethodDtoBuilder.With {
   /** Whether the method is static. */
   private boolean isStatic = false;
 
+  /** Whether the method is final. */
+  private boolean isFinal = false;
+
   /** Name of method. */
   private String methodName;
 
@@ -224,6 +227,24 @@ public class MethodDto implements MethodDtoBuilder.With {
    */
   public void setStatic(boolean isStatic) {
     this.isStatic = isStatic;
+  }
+
+  /**
+   * Returns whether this method is final.
+   *
+   * @return true if the method is final
+   */
+  public boolean isFinal() {
+    return isFinal;
+  }
+
+  /**
+   * Sets whether this method is final.
+   *
+   * @param isFinal true if the method should be final
+   */
+  public void setFinal(boolean isFinal) {
+    this.isFinal = isFinal;
   }
 
   /**

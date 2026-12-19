@@ -62,6 +62,8 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
   /** Whether the method is static. */
   private boolean isStatic = false;
 
+  private boolean isFinal = false;
+
   /** Priority for method conflict resolution. Higher wins. */
   private int priority = 0;
 
@@ -343,6 +345,14 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
     return isStatic;
   }
 
+  public boolean isFinal() {
+    return isFinal;
+  }
+
+  public void setFinal(boolean isFinal) {
+    this.isFinal = isFinal;
+  }
+
   /**
    * Sets whether this method is static.
    *
@@ -411,6 +421,18 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
    */
   public void addAnnotation(AnnotationDto annotation) {
     this.annotations.add(annotation);
+  }
+
+  /**
+   * Adds an annotation of the given type to this method.
+   *
+   * @param annotationType annotation class
+   */
+  public void addAnnotation(Class<?> annotationType) {
+    addAnnotation(
+        org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder.create()
+            .annotationType(annotationType)
+            .build());
   }
 
   /**
