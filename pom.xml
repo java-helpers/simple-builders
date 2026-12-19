@@ -82,9 +82,11 @@
     <sonar.exclusions>**/example/**</sonar.exclusions>
     <sonar.cpd.exclusions>**/codegen/model/**,**/processor/model/**,**/codegen/builders/**</sonar.cpd.exclusions>
     <!-- Coverage exclusion needs to match jacoco configuration in processor module.
-         Only genuine boilerplate is excluded (DTO model, exception classes, constants
-         holders, generated sources); mapper logic is intentionally measured. -->
-    <sonar.coverage.exclusions>**/processor/model/**,**/codegen/model/**,**/exceptions/**,**/generated/**,**/JavadocConstants.java</sonar.coverage.exclusions>
+         Only boilerplate and shared test fixtures are excluded (DTO model, exception classes, constants
+         holders, generated sources); mapper logic is intentionally measured.
+         The codegen/testing package contains shared test support shipped in main sources
+         for backend test suites. -->
+    <sonar.coverage.exclusions>**/processor/model/**,**/codegen/model/**,**/exceptions/**,**/generated/**,**/JavadocConstants.java,**/codegen/testing/**</sonar.coverage.exclusions>
     
     <!-- Plugin Versions -->
     <plugin.maven.compiler.version>3.16.0</plugin.maven.compiler.version>
