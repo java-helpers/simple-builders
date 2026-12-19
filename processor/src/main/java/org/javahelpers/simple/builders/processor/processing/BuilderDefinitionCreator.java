@@ -45,7 +45,6 @@ import javax.lang.model.element.*;
 import javax.lang.model.type.DeclaredType;
 import javax.lang.model.type.TypeMirror;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.commons.lang3.Strings;
 import org.javahelpers.codegen.analysis.FieldAnnotationExtractor;
 import org.javahelpers.codegen.analysis.JavaLangAnalyser;
 import org.javahelpers.codegen.analysis.JavaLangMapper;
@@ -675,16 +674,6 @@ public class BuilderDefinitionCreator {
     return hasNotAnnotation(IgnoreInBuilder.class, method);
   }
 
-  static String propertyNameFromAccessor(ExecutableElement accessor) {
-    String name = accessor.getSimpleName().toString();
-    if ((name.startsWith("set") || name.startsWith("get"))
-        && name.length() > 3
-        && Character.isUpperCase(name.charAt(3))) {
-      name = Strings.CS.removeStart(name, name.startsWith("set") ? "set" : "get");
-    }
-    return StringUtils.uncapitalize(name);
-  }
-
   private static Optional<String> resolveBuilderPropertyName(
       ExecutableElement setter, TypeElement dtoType, BuilderProcessingContext context) {
     String propertyName = propertyNameFromAccessor(setter);
@@ -695,7 +684,7 @@ public class BuilderDefinitionCreator {
             dtoType, propertyName, setter.getParameters().get(0).asType(), context)
         .stream()
         .filter(BuilderDefinitionCreator::shouldMethodBeIncludedInBuilder)
-        .map(BuilderDefinitionCreator::propertyNameFromAccessor)
+        .map(JavaLangAnalyser::propertyNameFromAccessor)
         .filter(SourceVersion::isName)
         .findFirst();
   }
@@ -998,7 +987,6 @@ public class BuilderDefinitionCreator {
                     .getterName(g.getSimpleName().toString())
                     .deprecated(g.getAnnotation(Deprecated.class) != null)
                     .build()));
-
     // Check if field has non-null constraint (annotation or primitive type)
     if (FieldAnnotationExtractor.hasNonNullConstraint(param)
         || fieldTypeMirror.getKind().isPrimitive()) {

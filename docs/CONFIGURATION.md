@@ -946,6 +946,8 @@ PersonDto modified = original.with(p -> p.name("New Name").age(30));
 
 **When DISABLED**: No `With` interface is generated. DTOs cannot use the fluent modification pattern.
 
+The generated copy constructor used by `with()` can transfer a property only when a matching, non-ignored getter exists. When builder properties or getter-only state cannot be copied, annotation processing emits one compiler warning on the DTO listing the affected properties. Disabling `generateWithInterface` removes only `With`, not the copy constructor, so it does not suppress this warning.
+
 ---
 
 #### `implementsBuilderBase`
