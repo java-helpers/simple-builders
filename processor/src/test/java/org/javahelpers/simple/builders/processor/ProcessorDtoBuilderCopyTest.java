@@ -42,11 +42,11 @@ import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.method.MethodParameterDtoBuilder;
 import org.javahelpers.codegen.model.type.GenericParameterDtoBuilder;
-import org.javahelpers.codegen.model.type.NestedTypeDto;
 import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDtoBuilder;
 import org.javahelpers.simple.builders.processor.model.core.GetterInfoDtoBuilder;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBuilder;
+import org.javahelpers.simple.builders.processor.model.type.BuilderNestedTypeDto.BuilderNestedKind;
 import org.javahelpers.simple.builders.processor.model.type.BuilderNestedTypeDtoBuilder;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
@@ -86,7 +86,7 @@ class ProcessorDtoBuilderCopyTest {
                             .upperBounds(Number.class)
                             .build()))
                 .typeName("Nested")
-                .kind(NestedTypeDto.NestedTypeKind.CLASS)
+                .kind(BuilderNestedKind.CLASS)
                 .visibility(AccessModifier.PRIVATE)
                 .javadoc(javadoc())
                 .method(method())
@@ -100,10 +100,12 @@ class ProcessorDtoBuilderCopyTest {
                       for (Field field : fields(source)) {
                         Object value = field.get(source);
                         assertNotNull(value, field.toString());
-                        if (value instanceof Collection<?> values)
+                        if (value instanceof Collection<?> values) {
                           assertFalse(values.isEmpty(), field.toString());
-                        if (value instanceof Optional<?> optional)
+                        }
+                        if (value instanceof Optional<?> optional) {
                           assertTrue(optional.isPresent(), field.toString());
+                        }
                       }
                       Class<?> builder = Class.forName(source.getClass().getName() + "Builder");
                       Object fromConstructor =

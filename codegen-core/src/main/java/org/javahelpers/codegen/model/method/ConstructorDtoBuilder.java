@@ -34,6 +34,8 @@ import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.javahelpers.codegen.builders.IBuilderBase;
 import org.javahelpers.codegen.builders.TrackedValue;
@@ -590,6 +592,35 @@ public class ConstructorDtoBuilder implements IBuilderBase<ConstructorDto> {
     this.parameters.ifSet(values -> result.getParameters().addAll(Objects.requireNonNull(values)));
     this.visibility.ifSet(result::setVisibility);
     return result;
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    ConstructorDtoBuilder that = (ConstructorDtoBuilder) o;
+    return new EqualsBuilder()
+        .append(annotations, that.annotations)
+        .append(javadoc, that.javadoc)
+        .append(methodCodeDto, that.methodCodeDto)
+        .append(parameters, that.parameters)
+        .append(visibility, that.visibility)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37)
+        .append(annotations)
+        .append(javadoc)
+        .append(methodCodeDto)
+        .append(parameters)
+        .append(visibility)
+        .toHashCode();
   }
 
   /**

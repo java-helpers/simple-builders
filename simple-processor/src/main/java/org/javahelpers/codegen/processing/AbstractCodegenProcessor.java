@@ -46,7 +46,7 @@ import org.javahelpers.codegen.analysis.JavaLangAnalyser;
 import org.javahelpers.codegen.analysis.JavaLangMapper;
 import org.javahelpers.codegen.logging.PerformanceTracker;
 import org.javahelpers.codegen.logging.ProcessingLogger;
-import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
+import org.javahelpers.codegen.model.core.GenerationTargetDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.processing.logging.MessagerProcessingLogger;
 import org.javahelpers.codegen.validation.GenerationTargetValidator;
@@ -103,9 +103,13 @@ public abstract class AbstractCodegenProcessor<
   protected ProcessingLogger logger;
 
   private final CodegenProcessorConfiguration processorConfiguration;
+
   private CodegenBackend backend;
+
   private boolean supportedJdk = true;
+
   private boolean processedOnce;
+
   private URI generatedOutputDir;
 
   /**
@@ -276,7 +280,7 @@ public abstract class AbstractCodegenProcessor<
     List<PlannedGeneration<K, D>> planned = new ArrayList<>();
     for (D definition : definitions) {
       tracker.startPhase();
-      GenerationTargetClassDto target;
+      GenerationTargetDto target;
       try {
         target = mapToTargetSpecification(definition, task.configuration(), context);
       } finally {
@@ -332,8 +336,7 @@ public abstract class AbstractCodegenProcessor<
    * @param target the class definition to generate
    * @throws CodeGenerationException if the target exists or generation fails
    */
-  protected final void generateTarget(GenerationTargetClassDto target)
-      throws CodeGenerationException {
+  protected final void generateTarget(GenerationTargetDto target) throws CodeGenerationException {
     assertTargetDoesNotExist(target);
     GenerationTargetValidator.validate(target, this::isRepeatableAnnotation);
     backend.generator().generateClass(target, backend.formatterFor(target.getFormattingMode()));
@@ -360,8 +363,7 @@ public abstract class AbstractCodegenProcessor<
    * @throws CodeGenerationException if a class with the target qualified name already exists
    *     outside the generated-sources output
    */
-  private void assertTargetDoesNotExist(GenerationTargetClassDto target)
-      throws CodeGenerationException {
+  private void assertTargetDoesNotExist(GenerationTargetDto target) throws CodeGenerationException {
     String qualifiedName = target.getTypeName().getFullQualifiedName();
     TypeElement existing;
     try {
@@ -678,8 +680,8 @@ public abstract class AbstractCodegenProcessor<
 
   /**
    * Maps a domain definition to its render target — the generation half of the analysis/generation
-   * separation, separated by the {@link GenerationTargetClassDto} boundary. One definition
-   * specifies exactly one target.
+   * separation, separated by the {@link GenerationTargetDto} boundary. One definition specifies
+   * exactly one target.
    *
    * @param definition the analysed definition
    * @param configuration the configuration the task resolved
@@ -688,7 +690,7 @@ public abstract class AbstractCodegenProcessor<
    * @throws Exception when mapping fails; reported as a per-element failure
    */
   @SuppressWarnings("java:S112") // extension point — the domain cannot enumerate its failures
-  protected abstract GenerationTargetClassDto mapToTargetSpecification(
+  protected abstract GenerationTargetDto mapToTargetSpecification(
       D definition, K configuration, C context) throws Exception;
 
   /**
@@ -731,5 +733,5 @@ public abstract class AbstractCodegenProcessor<
    * callback.
    */
   protected record PlannedGeneration<K extends CodegenConfiguration, D>(
-      CodegenTask<K> task, D definition, GenerationTargetClassDto target) {}
+      CodegenTask<K> task, D definition, GenerationTargetDto target) {}
 }

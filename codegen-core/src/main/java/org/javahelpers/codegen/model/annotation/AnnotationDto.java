@@ -28,6 +28,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
+import org.apache.commons.lang3.builder.ToStringBuilder;
+import org.apache.commons.lang3.builder.ToStringStyle;
 import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.type.*;
 
@@ -138,5 +140,13 @@ public class AnnotationDto implements AnnotationDtoBuilder.With {
   @Override
   public int hashCode() {
     return new HashCodeBuilder(17, 37).append(annotationType).append(members).toHashCode();
+  }
+
+  @Override
+  public String toString() {
+    return new ToStringBuilder(this, ToStringStyle.SHORT_PREFIX_STYLE)
+        .append("annotationType", annotationType)
+        .append("members", members)
+        .toString();
   }
 }

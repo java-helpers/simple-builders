@@ -29,6 +29,8 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
@@ -285,6 +287,43 @@ public class MethodDto implements MethodDtoBuilder.With {
    */
   public void addAnnotation(AnnotationDto annotation) {
     this.annotations.add(annotation);
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    MethodDto that = (MethodDto) o;
+    return new EqualsBuilder()
+        .append(modifier, that.modifier)
+        .append(isStatic, that.isStatic)
+        .append(methodName, that.methodName)
+        .append(returnType, that.returnType)
+        .append(javadoc, that.javadoc)
+        .append(annotations, that.annotations)
+        .append(parameters, that.parameters)
+        .append(genericParameters, that.genericParameters)
+        .append(methodCodeDto, that.methodCodeDto)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37)
+        .append(modifier)
+        .append(isStatic)
+        .append(methodName)
+        .append(returnType)
+        .append(javadoc)
+        .append(annotations)
+        .append(parameters)
+        .append(genericParameters)
+        .append(methodCodeDto)
+        .toHashCode();
   }
 
   /**

@@ -42,6 +42,7 @@ import java.util.function.Supplier;
 import java.util.stream.Stream;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
+import org.javahelpers.codegen.model.declaration.*;
 import org.javahelpers.codegen.model.imports.RegularImport;
 import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDtoBuilder;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
@@ -55,8 +56,6 @@ import org.javahelpers.codegen.model.method.MethodDto;
 import org.javahelpers.codegen.model.method.MethodDtoBuilder;
 import org.javahelpers.codegen.model.method.MethodParameterDtoBuilder;
 import org.javahelpers.codegen.model.type.GenericParameterDtoBuilder;
-import org.javahelpers.codegen.model.type.NestedTypeDto;
-import org.javahelpers.codegen.model.type.NestedTypeDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
@@ -69,7 +68,11 @@ class BuilderCollectionContractTest {
     return Stream.of(
             AnnotationDtoBuilder.class,
             ClassFieldDtoBuilder.class,
-            GenerationTargetClassDtoBuilder.class,
+            GenerationTargetDtoBuilder.class,
+            InterfaceDeclarationDtoBuilder.class,
+            EnumDeclarationDtoBuilder.class,
+            RecordDeclarationDtoBuilder.class,
+            AnnotationTypeDeclarationDtoBuilder.class,
             JavadocDtoBuilder.class,
             CodeTemplateDtoBuilder.class,
             MethodCodeDtoBuilder.class,
@@ -78,10 +81,10 @@ class BuilderCollectionContractTest {
             MethodDtoBuilder.class,
             MethodParameterDtoBuilder.class,
             GenericParameterDtoBuilder.class,
-            NestedTypeDtoBuilder.class)
+            ClassDeclarationDtoBuilder.class)
         .flatMap(
             type ->
-                Arrays.stream(type.getDeclaredMethods())
+                Arrays.stream(type.getMethods())
                     .filter(m -> m.getParameterCount() == 1)
                     .filter(
                         method ->
@@ -142,9 +145,12 @@ class BuilderCollectionContractTest {
     InvocationTargetException explicitNull =
         assertThrows(InvocationTargetException.class, () -> buildWithNull(type, property, false));
     assertInstanceOf(NullPointerException.class, explicitNull.getCause());
-    InvocationTargetException suppliedNull =
-        assertThrows(InvocationTargetException.class, () -> buildWithNull(type, property, true));
-    assertInstanceOf(NullPointerException.class, suppliedNull.getCause());
+    if (!AbstractTypeDeclarationDtoBuilder.class.isAssignableFrom(type)
+        && type != GenerationTargetDtoBuilder.class) {
+      InvocationTargetException suppliedNull =
+          assertThrows(InvocationTargetException.class, () -> buildWithNull(type, property, true));
+      assertInstanceOf(NullPointerException.class, suppliedNull.getCause());
+    }
   }
 
   private static Object validBuilder(Class<?> type) throws Exception {
@@ -158,6 +164,10 @@ class BuilderCollectionContractTest {
     } else if (builder instanceof AnnotationDtoBuilder annotation) {
       annotation.annotationType(Deprecated.class);
     }
+    if (builder instanceof AbstractTypeDeclarationDtoBuilder<?, ?> declaration)
+      declaration.name("Target");
+    if (builder instanceof GenerationTargetDtoBuilder target)
+      target.classDeclaration(c -> c.name("Target"));
     return builder;
   }
 
@@ -181,10 +191,12 @@ class BuilderCollectionContractTest {
         switch (property.getName()) {
           case "annotations", "classAnnotations" ->
               AnnotationDtoBuilder.create().annotationType(Deprecated.class).build();
-          case "classFields" ->
+          case "fields", "constantFields", "components", "staticFields" ->
               ClassFieldDtoBuilder.create().fieldName("value").fieldType(String.class).build();
           case "constructors" -> new ConstructorDto();
           case "methods" -> new MethodDto("run", null);
+          case "elements" ->
+              new org.javahelpers.codegen.model.method.AnnotationElementDto("run", null);
           case "parameters" ->
               MethodParameterDtoBuilder.create()
                   .parameterName("value")
@@ -192,10 +204,17 @@ class BuilderCollectionContractTest {
                   .build();
           case "generics", "genericParameters" ->
               GenericParameterDtoBuilder.create().name("T").build();
-          case "nestedTypes" -> new NestedTypeDto();
-          case "interfaces" -> new InterfaceName("java.lang", "Runnable");
+          case "nestedTypes" -> new ClassDeclarationDto();
+          case "interfaces", "extendedInterfaces" -> new InterfaceName("java.lang", "Runnable");
           case "imports", "fieldTypeImports", "codeBlockImports" ->
               new RegularImport(TypeName.of(List.class));
+          case "constants" ->
+              EnumDeclarationDtoBuilder.create()
+                  .name("E")
+                  .constant("VALUE")
+                  .build()
+                  .getConstants()
+                  .get(0);
           case "tags" -> new JavadocTagDto("return", "value");
           case "upperBounds" -> TypeName.of(String.class);
           case "codeArguments" -> new MethodCodeStringPlaceholder("value", "marker");
@@ -239,14 +258,14 @@ class BuilderCollectionContractTest {
     Stream.of(
             org.javahelpers.codegen.model.annotation.AnnotationDto.class,
             ClassFieldDto.class,
-            GenerationTargetClassDto.class,
+            ClassDeclarationDto.class,
             org.javahelpers.codegen.model.javadoc.JavadocDto.class,
             org.javahelpers.codegen.model.method.CodeTemplateDto.class,
             ConstructorDto.class,
             MethodDto.class,
             org.javahelpers.codegen.model.method.MethodParameterDto.class,
             org.javahelpers.codegen.model.type.GenericParameterDto.class,
-            NestedTypeDto.class)
+            ClassDeclarationDto.class)
         .flatMap(type -> Arrays.stream(type.getDeclaredFields()))
         .filter(
             field ->

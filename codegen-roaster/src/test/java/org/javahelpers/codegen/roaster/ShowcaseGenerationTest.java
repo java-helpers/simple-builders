@@ -29,8 +29,9 @@ import static org.javahelpers.codegen.roaster.RoasterCodeGeneratorTest.assertGen
 import java.util.List;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.enums.FormattingMode;
-import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
-import org.javahelpers.codegen.model.core.GenerationTargetClassDtoBuilder;
+import org.javahelpers.codegen.model.core.GenerationTargetDto;
+import org.javahelpers.codegen.model.core.GenerationTargetDtoBuilder;
+import org.javahelpers.codegen.model.declaration.ClassDeclarationDtoBuilder;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -41,59 +42,67 @@ class ShowcaseGenerationTest {
 
   @Test
   void rendersCompleteClassBuiltInOneFluentChain() throws Exception {
-    GenerationTargetClassDto profile =
-        GenerationTargetClassDtoBuilder.create()
-            .typeName("example.profile", "UserProfile")
-            .classAccessModifier(AccessModifier.PUBLIC)
+    GenerationTargetDto profile =
+        GenerationTargetDtoBuilder.create()
+            .packageName("example.profile")
             .formattingMode(FormattingMode.NONE)
-            .classJavadoc(j -> j.description("A user's display name and tags."))
-            .classAnnotation(
-                annotation ->
-                    annotation
-                        .annotationType(SuppressWarnings.class)
-                        .addMemberString("value", "unused"))
-            .classFields(
-                field ->
-                    field
-                        .fieldName("name")
-                        .fieldType(String.class)
-                        .visibility(AccessModifier.PRIVATE),
-                field ->
-                    field
-                        .fieldName("tags")
-                        .fieldTypeList(String.class)
-                        .visibility(AccessModifier.PRIVATE))
-            .constructor(
-                constructor ->
-                    constructor
-                        .visibility(AccessModifier.PUBLIC)
-                        .parameters(
-                            parameter ->
-                                parameter.parameterName("name").parameterTypeName(String.class),
-                            parameter ->
-                                parameter.parameterName("tags").parameterTypeNameList(String.class))
-                        .methodCodeDto(
-                            code ->
-                                code.codeFormat(
-                                        """
+            .importType(List.class)
+            .declaration(
+                ClassDeclarationDtoBuilder.create()
+                    .name("UserProfile")
+                    .visibility(AccessModifier.PUBLIC)
+                    .javadoc(j -> j.description("A user's display name and tags."))
+                    .annotation(
+                        annotation ->
+                            annotation
+                                .annotationType(SuppressWarnings.class)
+                                .addMemberString("value", "unused"))
+                    .fields(
+                        field ->
+                            field
+                                .fieldName("name")
+                                .fieldType(String.class)
+                                .visibility(AccessModifier.PRIVATE),
+                        field ->
+                            field
+                                .fieldName("tags")
+                                .fieldTypeList(String.class)
+                                .visibility(AccessModifier.PRIVATE))
+                    .constructor(
+                        constructor ->
+                            constructor
+                                .visibility(AccessModifier.PUBLIC)
+                                .parameters(
+                                    parameter ->
+                                        parameter
+                                            .parameterName("name")
+                                            .parameterTypeName(String.class),
+                                    parameter ->
+                                        parameter
+                                            .parameterName("tags")
+                                            .parameterTypeNameList(String.class))
+                                .methodCodeDto(
+                                    code ->
+                                        code.codeFormat(
+                                                """
                                         this.$name:N = $name:N;
                                         this.$tags:N = $tags:N;
                                         """)
-                                    .codeArgument("name", "name")
-                                    .codeArgument("tags", "tags")))
-            .method(
-                method ->
-                    method
-                        .methodName("getName")
-                        .modifier(AccessModifier.PUBLIC)
-                        .returnType(String.class)
-                        .javadoc(
-                            javadoc ->
-                                javadoc
-                                    .description("Returns the display name.")
-                                    .returns("the display name"))
-                        .code("return name;"))
-            .importStatement(List.class)
+                                            .codeArgument("name", "name")
+                                            .codeArgument("tags", "tags")))
+                    .method(
+                        method ->
+                            method
+                                .methodName("getName")
+                                .modifier(AccessModifier.PUBLIC)
+                                .returnType(String.class)
+                                .javadoc(
+                                    javadoc ->
+                                        javadoc
+                                            .description("Returns the display name.")
+                                            .returns("the display name"))
+                                .code("return name;"))
+                    .build())
             .build();
 
     assertGeneratedSource(

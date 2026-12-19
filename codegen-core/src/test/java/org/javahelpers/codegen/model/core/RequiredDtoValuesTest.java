@@ -29,6 +29,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.util.stream.Stream;
 import org.javahelpers.codegen.builders.IBuilderBase;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
+import org.javahelpers.codegen.model.declaration.*;
 import org.javahelpers.codegen.model.method.MethodDtoBuilder;
 import org.javahelpers.codegen.model.method.MethodParameterDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
@@ -131,9 +132,10 @@ class RequiredDtoValuesTest {
 
   @Test
   void validRequiredValuesBuildThroughConsumersAndShortcuts() {
-    GenerationTargetClassDto dto =
-        GenerationTargetClassDtoBuilder.create()
-            .classField(f -> f.fieldName("value").fieldType(String.class))
+    ClassDeclarationDto dto =
+        ClassDeclarationDtoBuilder.create()
+            .name("Target")
+            .field(f -> f.fieldName("value").fieldType(String.class))
             .method(
                 m ->
                     m.methodName("run")
@@ -141,7 +143,7 @@ class RequiredDtoValuesTest {
                         .annotation(Deprecated.class))
             .build();
 
-    assertEquals(TypeName.of(String.class), dto.getClassFields().get(0).getFieldType());
+    assertEquals(TypeName.of(String.class), dto.getFields().get(0).getFieldType());
     assertEquals("value", dto.getMethods().get(0).getParameters().get(0).getParameterName());
     assertEquals(
         TypeName.of(Deprecated.class),

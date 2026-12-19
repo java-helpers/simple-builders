@@ -35,6 +35,8 @@ import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.javahelpers.codegen.builders.HashMapBuilder;
 import org.javahelpers.codegen.builders.IBuilderBase;
@@ -438,6 +440,26 @@ public class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
     this.annotationType.ifSet(result::setAnnotationType);
     this.members.ifSet(values -> result.getMembers().putAll(Objects.requireNonNull(values)));
     return result;
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    AnnotationDtoBuilder that = (AnnotationDtoBuilder) o;
+    return new EqualsBuilder()
+        .append(annotationType, that.annotationType)
+        .append(members, that.members)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37).append(annotationType).append(members).toHashCode();
   }
 
   /**

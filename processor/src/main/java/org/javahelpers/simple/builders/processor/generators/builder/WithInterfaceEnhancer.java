@@ -26,7 +26,6 @@ package org.javahelpers.simple.builders.processor.generators.builder;
 import org.javahelpers.codegen.analysis.JavaLangMapper;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
-import org.javahelpers.codegen.model.type.NestedTypeDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
 import org.javahelpers.simple.builders.processor.generators.BuilderEnhancer;
@@ -35,6 +34,7 @@ import org.javahelpers.simple.builders.processor.model.core.BuilderDefinitionDto
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBuilder;
 import org.javahelpers.simple.builders.processor.model.type.BuilderNestedTypeDto;
+import org.javahelpers.simple.builders.processor.model.type.BuilderNestedTypeDto.BuilderNestedKind;
 import org.javahelpers.simple.builders.processor.model.type.BuilderNestedTypeDtoBuilder;
 import org.javahelpers.simple.builders.processor.processing.BuilderProcessingContext;
 
@@ -137,7 +137,7 @@ public class WithInterfaceEnhancer implements BuilderEnhancer {
     return BuilderNestedTypeDtoBuilder.create()
         .typeName("With")
         .genericParameters(builderDto.getGenerics())
-        .kind(NestedTypeDto.NestedTypeKind.INTERFACE)
+        .kind(BuilderNestedKind.INTERFACE)
         .visibility(AccessModifier.PUBLIC)
         .javadoc(
             j ->

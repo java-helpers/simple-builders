@@ -29,7 +29,12 @@ import java.util.List;
 import java.util.stream.Stream;
 import org.apache.commons.lang3.StringUtils;
 import org.javahelpers.codegen.model.core.ClassFieldDto;
-import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
+import org.javahelpers.codegen.model.core.GenerationTargetDto;
+import org.javahelpers.codegen.model.declaration.AbstractTypeDeclarationDtoBuilder;
+import org.javahelpers.codegen.model.declaration.ClassDeclarationDto;
+import org.javahelpers.codegen.model.declaration.ClassDeclarationDtoBuilder;
+import org.javahelpers.codegen.model.declaration.InterfaceDeclarationDtoBuilder;
+import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.method.ConstructorDto;
@@ -38,15 +43,13 @@ import org.javahelpers.codegen.model.method.MethodCodeStringPlaceholder;
 import org.javahelpers.codegen.model.method.MethodCodeTypePlaceholder;
 import org.javahelpers.codegen.model.method.MethodDto;
 import org.javahelpers.codegen.model.method.MethodDtoBuilder;
-import org.javahelpers.codegen.model.type.NestedTypeDto;
-import org.javahelpers.codegen.model.type.NestedTypeDtoBuilder;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
 import org.javahelpers.simple.builders.processor.model.type.BuilderNestedTypeDto;
 
 /**
  * Maps generation-side DTOs ({@link BuilderDefinitionDto}, {@link BuilderMethodDto}, {@link
- * BuilderNestedTypeDto}) to rendering-side DTOs ({@link GenerationTargetClassDto}, {@link
- * MethodDto}, {@link NestedTypeDto}).
+ * BuilderNestedTypeDto}) to rendering-side DTOs ({@link GenerationTargetDto}, {@link MethodDto},
+ * {@link TypeDeclarationDto}).
  *
  * <p>This mapper copies all rendering-relevant fields from the generation DTOs to the rendering
  * DTOs. Generation-only fields ({@code sourceFieldName}, {@code constructorField}, {@code
@@ -80,42 +83,45 @@ public class BuilderToGenerationTypeMapper {
   }
 
   /**
-   * Maps a {@link BuilderDefinitionDto} (generation DTO) to a {@link GenerationTargetClassDto}
+   * Maps a {@link BuilderDefinitionDto} (generation DTO) to a {@link GenerationTargetDto}
    * (rendering DTO) for code generation.
    *
    * <p>This maps all rendering-relevant fields, converting {@link BuilderMethodDto} to {@link
-   * MethodDto} and {@link BuilderNestedTypeDto} to {@link NestedTypeDto}.
+   * MethodDto} and {@link BuilderNestedTypeDto} to {@link TypeDeclarationDto}.
    *
    * @param builderDto the generation DTO
    * @return the rendering DTO for code generation
    */
-  public GenerationTargetClassDto toRenderingDto(BuilderDefinitionDto builderDto) {
-    GenerationTargetClassDto renderingDto = new GenerationTargetClassDto();
-    renderingDto.setTypeName(builderDto.getTypeName());
-    renderingDto.setClassAccessModifier(builderDto.getClassAccessModifier());
+  public GenerationTargetDto toRenderingDto(BuilderDefinitionDto builderDto) {
+    GenerationTargetDto target = new GenerationTargetDto();
+    target.setPackageName(builderDto.getTypeName().getPackageName());
+    ClassDeclarationDto renderingDto = new ClassDeclarationDto();
+    renderingDto.setName(builderDto.getTypeName().getClassName());
+    target.setDeclaration(renderingDto);
+    renderingDto.setVisibility(builderDto.getClassAccessModifier());
     renderingDto.setSuperType(builderDto.getSuperType());
-    renderingDto.setClassJavadoc(
+    renderingDto.setJavadoc(
         configuration.shouldGenerateJavaDoc() ? builderDto.getClassJavadoc() : null);
-    renderingDto.setFormattingMode(configuration.formattingModeEnum());
+    target.setFormattingMode(configuration.formattingModeEnum());
 
     builderDto.getClassFields().stream()
         .map(this::toRenderingClassField)
-        .forEach(renderingDto::addClassField);
+        .forEach(renderingDto::addField);
 
     builderDto.getConstructors().stream()
         .map(this::toRenderingConstructor)
         .forEach(renderingDto::addConstructor);
 
-    builderDto.getGenerics().forEach(renderingDto::addGeneric);
+    builderDto.getGenerics().forEach(renderingDto::addGenericParameter);
 
     // Copy imports
-    builderDto.getImports().forEach(renderingDto::addImport);
+    builderDto.getImports().forEach(target::addImport);
 
     // Copy class annotations
-    builderDto.getClassAnnotations().forEach(renderingDto::addClassAnnotation);
+    builderDto.getClassAnnotations().forEach(renderingDto::addAnnotation);
 
     // Copy interfaces
-    builderDto.getInterfaces().forEach(renderingDto::addInterface);
+    builderDto.getInterfaces().forEach(renderingDto::addInterfaceType);
 
     // Map and copy methods in emission order (see METHOD_EMISSION_ORDER): field-originated
     // methods stay grouped per field, builder-level methods come after grouped ones.
@@ -135,9 +141,38 @@ public class BuilderToGenerationTypeMapper {
 
     builderDto
         .getNestedTypes()
-        .forEach(nestedType -> renderingDto.addNestedType(toNestedTypeDto(nestedType)));
+        .forEach(nestedType -> renderingDto.addNestedType(toDeclaration(nestedType)));
 
-    return renderingDto;
+    return target;
+  }
+
+  /**
+   * Maps a {@link BuilderNestedTypeDto} (generation DTO) to a {@link TypeDeclarationDto} (rendering
+   * DTO).
+   *
+   * <p>All rendering-relevant fields are copied, including type name, kind, visibility, javadoc,
+   * annotations, and methods (mapped via {@link #toMethodDto}).
+   *
+   * @param builderNestedType the generation DTO to map
+   * @return a new {@link TypeDeclarationDto} with all rendering fields copied
+   */
+  public TypeDeclarationDto toDeclaration(BuilderNestedTypeDto builderNestedType) {
+    AbstractTypeDeclarationDtoBuilder<?, ?> builder =
+        switch (builderNestedType.getKind()) {
+          case CLASS ->
+              ClassDeclarationDtoBuilder.create()
+                  .generics(builderNestedType.getGenericParameters());
+          case INTERFACE ->
+              InterfaceDeclarationDtoBuilder.create()
+                  .generics(builderNestedType.getGenericParameters());
+        };
+    return builder
+        .name(builderNestedType.getTypeName())
+        .visibility(builderNestedType.getVisibility())
+        .javadoc(configuration.shouldGenerateJavaDoc() ? builderNestedType.getJavadoc() : null)
+        .annotations(builderNestedType.getAnnotations())
+        .methods(builderNestedType.getMethods().stream().map(this::toMethodDto).toList())
+        .build();
   }
 
   /**
@@ -319,27 +354,5 @@ public class BuilderToGenerationTypeMapper {
       }
     }
     return javadoc;
-  }
-
-  /**
-   * Maps a {@link BuilderNestedTypeDto} (generation DTO) to a {@link NestedTypeDto} (rendering
-   * DTO).
-   *
-   * <p>All rendering-relevant fields are copied, including type name, kind, visibility, javadoc,
-   * annotations, and methods (mapped via {@link #toMethodDto}).
-   *
-   * @param builderNestedType the generation DTO to map
-   * @return a new {@link NestedTypeDto} with all rendering fields copied
-   */
-  public NestedTypeDto toNestedTypeDto(BuilderNestedTypeDto builderNestedType) {
-    return NestedTypeDtoBuilder.create()
-        .typeName(builderNestedType.getTypeName())
-        .genericParameters(builderNestedType.getGenericParameters())
-        .kind(builderNestedType.getKind())
-        .visibility(builderNestedType.getVisibility())
-        .javadoc(configuration.shouldGenerateJavaDoc() ? builderNestedType.getJavadoc() : null)
-        .annotations(builderNestedType.getAnnotations())
-        .methods(builderNestedType.getMethods().stream().map(this::toMethodDto).toList())
-        .build();
   }
 }

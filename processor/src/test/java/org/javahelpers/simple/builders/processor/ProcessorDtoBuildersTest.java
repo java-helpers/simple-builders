@@ -39,7 +39,6 @@ import org.javahelpers.codegen.model.method.MethodParameterDto;
 import org.javahelpers.codegen.model.method.MethodParameterDtoBuilder;
 import org.javahelpers.codegen.model.type.GenericParameterDto;
 import org.javahelpers.codegen.model.type.GenericParameterDtoBuilder;
-import org.javahelpers.codegen.model.type.NestedTypeDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameList;
 import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto;
@@ -49,6 +48,7 @@ import org.javahelpers.simple.builders.processor.model.core.GetterInfoDtoBuilder
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBuilder;
 import org.javahelpers.simple.builders.processor.model.type.BuilderNestedTypeDto;
+import org.javahelpers.simple.builders.processor.model.type.BuilderNestedTypeDto.BuilderNestedKind;
 import org.javahelpers.simple.builders.processor.model.type.BuilderNestedTypeDtoBuilder;
 import org.junit.jupiter.api.Test;
 
@@ -212,13 +212,13 @@ class ProcessorDtoBuildersTest {
     BuilderNestedTypeDto dto =
         BuilderNestedTypeDtoBuilder.create()
             .typeName("Factory")
-            .kind(NestedTypeDto.NestedTypeKind.CLASS)
+            .kind(BuilderNestedKind.CLASS)
             .visibility(AccessModifier.PROTECTED)
             .method(m -> m.methodName("create"))
             .build();
 
     assertEquals("Factory", dto.getTypeName());
-    assertEquals(NestedTypeDto.NestedTypeKind.CLASS, dto.getKind());
+    assertEquals(BuilderNestedKind.CLASS, dto.getKind());
     assertEquals(AccessModifier.PROTECTED, dto.getVisibility());
     assertEquals("create", dto.getMethods().get(0).getMethodName());
 

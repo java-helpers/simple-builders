@@ -36,6 +36,8 @@ import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.javahelpers.codegen.builders.IBuilderBase;
 import org.javahelpers.codegen.builders.TrackedValue;
@@ -1069,6 +1071,17 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
   }
 
   /**
+   * Creates the result instance; subclasses may override to produce specialized method types.
+   *
+   * @param methodName the method name
+   * @param returnType the return type
+   * @return the new instance
+   */
+  protected MethodDto createResult(String methodName, TypeName returnType) {
+    return new MethodDto(methodName, returnType);
+  }
+
+  /**
    * Builds the configured DTO instance.
    *
    * <h4>Example:</h4>
@@ -1091,7 +1104,7 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
       throw new IllegalStateException(
           "Field 'isStatic' is marked as non-null but null value was provided");
     }
-    MethodDto result = new MethodDto(this.methodName.value(), this.returnType.value());
+    MethodDto result = createResult(this.methodName.value(), this.returnType.value());
     this.annotations.ifSet(
         values -> result.getAnnotations().addAll(Objects.requireNonNull(values)));
     this.code.ifSet(result::setCode);
@@ -1109,6 +1122,45 @@ public class MethodDtoBuilder implements IBuilderBase<MethodDto> {
     this.parameters.ifSet(values -> result.getParameters().addAll(Objects.requireNonNull(values)));
     this.isStatic.ifSet(result::setStatic);
     return result;
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    MethodDtoBuilder that = (MethodDtoBuilder) o;
+    return new EqualsBuilder()
+        .append(methodName, that.methodName)
+        .append(returnType, that.returnType)
+        .append(annotations, that.annotations)
+        .append(code, that.code)
+        .append(genericParameters, that.genericParameters)
+        .append(javadoc, that.javadoc)
+        .append(methodCodeDto, that.methodCodeDto)
+        .append(modifier, that.modifier)
+        .append(parameters, that.parameters)
+        .append(isStatic, that.isStatic)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37)
+        .append(methodName)
+        .append(returnType)
+        .append(annotations)
+        .append(code)
+        .append(genericParameters)
+        .append(javadoc)
+        .append(methodCodeDto)
+        .append(modifier)
+        .append(parameters)
+        .append(isStatic)
+        .toHashCode();
   }
 
   /**

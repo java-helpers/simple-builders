@@ -34,5 +34,7 @@
  * <p>These classes enable accurate representation and manipulation of Java types found in DTOs,
  * supporting the full range of Java type system features including generics, wildcards, and nested
  * types.
+ *
+ * <p>Type declarations themselves live in {@link org.javahelpers.codegen.model.declaration}.
  */
 package org.javahelpers.codegen.model.type;

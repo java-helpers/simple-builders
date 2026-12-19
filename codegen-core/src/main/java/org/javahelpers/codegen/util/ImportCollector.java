@@ -24,12 +24,12 @@
 
 package org.javahelpers.codegen.util;
 
+import java.util.Collections;
 import java.util.Comparator;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
-import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.apache.commons.lang3.StringUtils;
@@ -37,15 +37,19 @@ import org.apache.commons.lang3.Strings;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
 import org.javahelpers.codegen.model.core.ClassFieldDto;
-import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
+import org.javahelpers.codegen.model.core.GenerationTargetDto;
+import org.javahelpers.codegen.model.declaration.ClassDeclarationDto;
+import org.javahelpers.codegen.model.declaration.EnumDeclarationDto;
+import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
 import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.imports.RegularImport;
+import org.javahelpers.codegen.model.method.AnnotationElementDto;
+import org.javahelpers.codegen.model.method.ConstructorDto;
 import org.javahelpers.codegen.model.method.MethodCodePlaceholder;
 import org.javahelpers.codegen.model.method.MethodCodeTypePlaceholder;
 import org.javahelpers.codegen.model.method.MethodDto;
 import org.javahelpers.codegen.model.method.MethodParameterDto;
-import org.javahelpers.codegen.model.type.GenericParameterDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
@@ -66,7 +70,9 @@ import org.javahelpers.codegen.model.type.TypeNameWildcard;
 public class ImportCollector {
 
   private final Set<ImportStatement> imports = new LinkedHashSet<>();
+
   private final Map<String, Set<String>> typeUsageBySimpleName = new LinkedHashMap<>();
+
   private final TypeName currentType;
 
   /**
@@ -168,83 +174,74 @@ public class ImportCollector {
     // Add parameter imports
     method.getParameters().forEach(this::addParameterImports);
 
+    if (method instanceof AnnotationElementDto element) {
+      addExpressionImports(element.getDefaultValue());
+    }
+
     // Add body argument imports
     addBodyImports(method);
 
     return this;
   }
 
+  private void collectDeclarationImports(
+      TypeDeclarationDto declaration, Set<TypeDeclarationDto> visited) {
+    if (!visited.add(declaration)) {
+      return;
+    }
+    JavaSignatures.generics(declaration)
+        .forEach(generic -> generic.getUpperBounds().forEach(this::addTypeImports));
+    JavaSignatures.interfaces(declaration).forEach(this::addInterfaceImports);
+    declaration.getAnnotations().forEach(this::addAnnotationImports);
+    if (declaration instanceof ClassDeclarationDto clazz) {
+      addTypeImports(clazz.getSuperType());
+    }
+    if (declaration instanceof EnumDeclarationDto enumeration) {
+      enumeration.getConstants().stream()
+          .flatMap(constant -> constant.getArguments().stream())
+          .forEach(this::addExpressionImports);
+    }
+
+    // Add field and constructor imports
+    JavaSignatures.fields(declaration).forEach(this::addFieldImports);
+    JavaSignatures.constructors(declaration).forEach(this::addConstructorImports);
+
+    declaration.getMethods().forEach(this::addMethodImports);
+    declaration.getNestedTypes().forEach(child -> collectDeclarationImports(child, visited));
+  }
+
   /**
-   * Collects all imports from a GenerationTargetClassDto.
+   * Adds imports required by a field: its type, additional type imports and initializer expression.
    *
-   * @param classDef the class definition to extract imports from
+   * @param field the field to analyze
    */
-  public ImportCollector collectImports(GenerationTargetClassDto classDef) {
-    // Add imports from the DTO (including static imports like TrackedValue)
-    classDef.getImports().forEach(this::addImport);
+  private void addFieldImports(ClassFieldDto field) {
+    addTypeImports(field.getFieldType());
+    field.getFieldTypeImports().forEach(this::addImport);
+    addExpressionImports(field.getLiteralInitializer());
+  }
 
-    // Add superclass imports
-    if (classDef.getSuperType() != null) {
-      addTypeImports(classDef.getSuperType());
-    }
+  /**
+   * Adds imports required by a constructor: parameters, annotations, code block imports and body
+   * argument types.
+   *
+   * @param constructor the constructor to analyze
+   */
+  private void addConstructorImports(ConstructorDto constructor) {
+    constructor.getParameters().forEach(this::addParameterImports);
+    constructor.getAnnotations().forEach(this::addAnnotationImports);
+    constructor.getMethodCodeDto().getCodeBlockImports().forEach(this::addImport);
+    constructor.getMethodCodeDto().getCodeArguments().stream()
+        .filter(MethodCodeTypePlaceholder.class::isInstance)
+        .map(MethodCodeTypePlaceholder.class::cast)
+        .forEach(type -> addTypeImports(type.getValue()));
+  }
 
-    // Add class type and generics
-    addTypeImports(classDef.getTypeName());
-    List<GenericParameterDto> generics = classDef.getGenerics();
-    if (generics != null) {
-      generics.forEach(generic -> generic.getUpperBounds().forEach(this::addTypeImports));
-    }
-
-    // Add interface imports
-    classDef.getInterfaces().forEach(this::addInterfaceImports);
-
-    // Add class annotation imports
-    classDef.getClassAnnotations().forEach(this::addAnnotationImports);
-
-    // Add field imports from ClassFieldDto
-    classDef.getClassFields().forEach(field -> addTypeImports(field.getFieldType()));
-
-    // Add all additional imports defined for that field
-    classDef.getClassFields().stream()
-        .flatMap(field -> field.getFieldTypeImports().stream())
-        .forEach(this::addImport);
-
-    // Add imports required by field initializer value expressions
-    classDef.getClassFields().stream()
-        .map(ClassFieldDto::getLiteralInitializer)
-        .filter(Objects::nonNull)
-        .map(ValueExpression::getReferencedType)
-        .filter(Objects::nonNull)
-        .forEach(this::addTypeImports);
-
-    // Add constructor parameter imports
-    classDef.getConstructors().stream()
-        .flatMap(constructor -> constructor.getParameters().stream())
-        .forEach(this::addParameterImports);
-
-    // Add constructor code block imports
-    classDef.getConstructors().stream()
-        .flatMap(constructor -> constructor.getMethodCodeDto().getCodeBlockImports().stream())
-        .forEach(this::addImport);
-
-    // Add imports required by type-level annotations of nested types
-    classDef.getNestedTypes().stream()
-        .flatMap(nested -> nested.getGenericParameters().stream())
-        .flatMap(generic -> generic.getUpperBounds().stream())
-        .forEach(this::addTypeImports);
-
-    classDef.getNestedTypes().stream()
-        .flatMap(nested -> nested.getAnnotations().stream())
-        .forEach(this::addAnnotationImports);
-
-    // Add imports required by methods of nested types (signatures, bodies, annotations)
-    classDef.getNestedTypes().stream()
-        .flatMap(nested -> nested.getMethods().stream())
-        .forEach(this::addMethodImports);
-
-    // Add method imports
-    classDef.getMethods().forEach(this::addMethodImports);
-
+  /** Collects imports recursively from the compilation unit and its declarations. */
+  public ImportCollector collectImports(GenerationTargetDto target) {
+    target.getImports().forEach(this::addImport);
+    collectDeclarationImports(
+        target.getDeclaration(), Collections.newSetFromMap(new IdentityHashMap<>()));
     return this;
   }
 
@@ -262,6 +259,16 @@ public class ImportCollector {
       if (argument instanceof MethodCodeTypePlaceholder typePlaceholder) {
         addTypeImports(typePlaceholder.getValue());
       }
+    }
+  }
+
+  private void addExpressionImports(ValueExpression expression) {
+    if (expression == null) {
+      return;
+    }
+    addTypeImports(expression.getReferencedType());
+    if (expression.getAnnotation() != null) {
+      addAnnotationImports(expression.getAnnotation());
     }
   }
 
@@ -444,7 +451,7 @@ public class ImportCollector {
    * @param classDef the class definition to collect imports from
    * @return sorted set of import statements
    */
-  public static Set<ImportStatement> collectAndSortImports(GenerationTargetClassDto classDef) {
+  public static Set<ImportStatement> collectAndSortImports(GenerationTargetDto classDef) {
     return new ImportCollector(classDef.getTypeName()).collectImports(classDef).getSortedImports();
   }
 }

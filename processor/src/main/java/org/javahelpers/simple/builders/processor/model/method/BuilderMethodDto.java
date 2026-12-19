@@ -29,6 +29,8 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDto;
@@ -47,13 +49,16 @@ import org.javahelpers.simple.builders.processor.util.BuilderSignatures;
  * <p>This is the generation-side DTO. It is produced by generators and enhancers, and mapped to
  * {@link MethodDto} (the rendering DTO) by {@link
  * org.javahelpers.simple.builders.processor.model.core.BuilderToGenerationTypeMapper} before being
- * added to {@code GenerationTargetClassDto}.
+ * added to {@code GenerationTargetDto}.
  */
 public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
-  // Priority constants for method conflict resolution (higher values win)
+
   public static final int PRIORITY_HIGHEST = 100; // Direct setters, with() methods
+
   public static final int PRIORITY_HIGH = 80; // Supplier, transform methods
+
   public static final int PRIORITY_MEDIUM = 70; // Consumer, builder consumers
+
   public static final int PRIORITY_LOW = 60; // Specialized consumers
 
   /** Access modifier for method. */
@@ -567,6 +572,55 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
       return method.getParameters().stream()
           .anyMatch(param -> getQualifiedName(param.getParameterType()).contains("<"));
     }
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    BuilderMethodDto that = (BuilderMethodDto) o;
+    return new EqualsBuilder()
+        .append(modifier, that.modifier)
+        .append(isStatic, that.isStatic)
+        .append(priority, that.priority)
+        .append(ordering, that.ordering)
+        .append(methodName, that.methodName)
+        .append(returnType, that.returnType)
+        .append(javadoc, that.javadoc)
+        .append(annotations, that.annotations)
+        .append(parameters, that.parameters)
+        .append(genericParameters, that.genericParameters)
+        .append(methodCodeDto, that.methodCodeDto)
+        .append(exampleChainFragment, that.exampleChainFragment)
+        .append(sourceFieldName, that.sourceFieldName)
+        .append(sourceDescription, that.sourceDescription)
+        .append(constructorField, that.constructorField)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37)
+        .append(modifier)
+        .append(isStatic)
+        .append(priority)
+        .append(ordering)
+        .append(methodName)
+        .append(returnType)
+        .append(javadoc)
+        .append(annotations)
+        .append(parameters)
+        .append(genericParameters)
+        .append(methodCodeDto)
+        .append(exampleChainFragment)
+        .append(sourceFieldName)
+        .append(sourceDescription)
+        .append(constructorField)
+        .toHashCode();
   }
 
   /**

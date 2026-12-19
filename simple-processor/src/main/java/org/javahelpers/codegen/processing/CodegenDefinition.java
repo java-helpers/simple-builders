@@ -28,7 +28,7 @@ import org.javahelpers.codegen.model.type.TypeName;
 
 /**
  * The common contract of a domain's analysed definition — the analysis result the domain maps to
- * {@code GenerationTargetClassDto} render targets.
+ * {@code GenerationTargetDto} render targets.
  */
 public interface CodegenDefinition {
 

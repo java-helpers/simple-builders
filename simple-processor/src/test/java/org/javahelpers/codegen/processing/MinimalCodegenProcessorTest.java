@@ -47,7 +47,8 @@ import org.javahelpers.codegen.CodeGenerationException;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.enums.FormattingMode;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
-import org.javahelpers.codegen.model.core.GenerationTargetClassDtoBuilder;
+import org.javahelpers.codegen.model.core.GenerationTargetDtoBuilder;
+import org.javahelpers.codegen.model.declaration.ClassDeclarationDtoBuilder;
 import org.javahelpers.codegen.testing.CodegenTestUtils;
 import org.javahelpers.codegen.testing.GenerateBuilder;
 import org.javahelpers.codegen.testing.MinimalProcessor;
@@ -468,12 +469,16 @@ public class MinimalCodegenProcessorTest {
     processor.init(processingEnv);
     var annotation = AnnotationDtoBuilder.create().annotationType("test", "SourceTag").build();
     processor.generateTarget(
-        GenerationTargetClassDtoBuilder.create()
-            .typeName("test", "Generated")
-            .classAccessModifier(AccessModifier.PUBLIC)
+        GenerationTargetDtoBuilder.create()
+            .packageName("test")
             .formattingMode(FormattingMode.NONE)
-            .classAnnotation(annotation)
-            .classAnnotation(annotation)
+            .declaration(
+                ClassDeclarationDtoBuilder.create()
+                    .name("Generated")
+                    .visibility(AccessModifier.PUBLIC)
+                    .annotation(annotation)
+                    .annotation(annotation)
+                    .build())
             .build());
   }
 }

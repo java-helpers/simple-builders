@@ -27,6 +27,8 @@ package org.javahelpers.codegen.model.expression;
 import java.util.Objects;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
+import org.apache.commons.lang3.builder.ToStringBuilder;
+import org.apache.commons.lang3.builder.ToStringStyle;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.type.TypeName;
 
@@ -194,5 +196,15 @@ public class ValueExpression {
         .append(kind)
         .append(annotation)
         .toHashCode();
+  }
+
+  @Override
+  public String toString() {
+    return new ToStringBuilder(this, ToStringStyle.SHORT_PREFIX_STYLE)
+        .append("value", value)
+        .append("referencedType", referencedType)
+        .append("kind", kind)
+        .append("annotation", annotation)
+        .toString();
   }
 }

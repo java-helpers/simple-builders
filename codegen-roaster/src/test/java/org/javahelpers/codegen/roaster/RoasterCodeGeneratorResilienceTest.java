@@ -32,8 +32,9 @@ import org.javahelpers.codegen.SourceFormatter;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.enums.FormattingMode;
 import org.javahelpers.codegen.logging.ProcessingLogger;
-import org.javahelpers.codegen.model.core.GenerationTargetClassDto;
-import org.javahelpers.codegen.model.core.GenerationTargetClassDtoBuilder;
+import org.javahelpers.codegen.model.core.GenerationTargetDto;
+import org.javahelpers.codegen.model.core.GenerationTargetDtoBuilder;
+import org.javahelpers.codegen.model.declaration.ClassDeclarationDtoBuilder;
 import org.javahelpers.codegen.model.method.MethodCodePlaceholder;
 import org.javahelpers.codegen.model.method.MethodDto;
 import org.javahelpers.codegen.model.method.MethodDtoBuilder;
@@ -62,18 +63,22 @@ class RoasterCodeGeneratorResilienceTest {
 
   @Test
   void shouldWrapRenderingRuntimeExceptionInCodeGenerationException() {
-    GenerationTargetClassDto classDef =
-        GenerationTargetClassDtoBuilder.create()
-            .typeName("com.example", "FailingBuilder")
-            .classAccessModifier(AccessModifier.PUBLIC)
-            .constructor(
-                c ->
-                    c.visibility(AccessModifier.PUBLIC)
-                        .methodCodeDto(
-                            code ->
-                                code.codeFormat("return $value:X;")
-                                    .codeArgument(
-                                        new UnsupportedPlaceholder("value", "irrelevant"))))
+    GenerationTargetDto classDef =
+        GenerationTargetDtoBuilder.create()
+            .packageName("com.example")
+            .declaration(
+                ClassDeclarationDtoBuilder.create()
+                    .name("FailingBuilder")
+                    .visibility(AccessModifier.PUBLIC)
+                    .constructor(
+                        c ->
+                            c.visibility(AccessModifier.PUBLIC)
+                                .methodCodeDto(
+                                    code ->
+                                        code.codeFormat("return $value:X;")
+                                            .codeArgument(
+                                                new UnsupportedPlaceholder("value", "irrelevant"))))
+                    .build())
             .build();
 
     ProcessingLogger logger = CapturingProcessingLogger.create().logger();
@@ -96,13 +101,17 @@ class RoasterCodeGeneratorResilienceTest {
    */
   @Test
   void shouldKeepFirstMethodAndWarnOnDuplicateSignature() {
-    GenerationTargetClassDto classDef =
-        GenerationTargetClassDtoBuilder.create()
-            .typeName("com.example", "DuplicateSignatureBuilder")
-            .classAccessModifier(AccessModifier.PUBLIC)
+    GenerationTargetDto classDef =
+        GenerationTargetDtoBuilder.create()
+            .packageName("com.example")
             .formattingMode(FormattingMode.NONE)
-            .method(duplicateSignatureMethod("first"))
-            .method(duplicateSignatureMethod("second"))
+            .declaration(
+                ClassDeclarationDtoBuilder.create()
+                    .name("DuplicateSignatureBuilder")
+                    .visibility(AccessModifier.PUBLIC)
+                    .method(duplicateSignatureMethod("first"))
+                    .method(duplicateSignatureMethod("second"))
+                    .build())
             .build();
 
     CapturingProcessingLogger capturing = CapturingProcessingLogger.create();

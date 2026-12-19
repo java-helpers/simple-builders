@@ -27,6 +27,8 @@ package org.javahelpers.codegen.model.method;
 import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apache.commons.lang3.builder.ToStringStyle;
 import org.javahelpers.codegen.enums.AccessModifier;
@@ -112,6 +114,35 @@ public class ConstructorDto implements ConstructorDtoBuilder.With {
 
   public void addAnnotation(AnnotationDto annotation) {
     this.annotations.add(annotation);
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    ConstructorDto that = (ConstructorDto) o;
+    return new EqualsBuilder()
+        .append(parameters, that.parameters)
+        .append(methodCodeDto, that.methodCodeDto)
+        .append(visibility, that.visibility)
+        .append(javadoc, that.javadoc)
+        .append(annotations, that.annotations)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37)
+        .append(parameters)
+        .append(methodCodeDto)
+        .append(visibility)
+        .append(javadoc)
+        .append(annotations)
+        .toHashCode();
   }
 
   /**

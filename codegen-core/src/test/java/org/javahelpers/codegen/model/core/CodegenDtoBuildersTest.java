@@ -32,6 +32,7 @@ import java.util.stream.Stream;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
+import org.javahelpers.codegen.model.declaration.*;
 import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.imports.RegularImport;
@@ -42,8 +43,6 @@ import org.javahelpers.codegen.model.javadoc.JavadocTagDto;
 import org.javahelpers.codegen.model.method.*;
 import org.javahelpers.codegen.model.type.GenericParameterDto;
 import org.javahelpers.codegen.model.type.GenericParameterDtoBuilder;
-import org.javahelpers.codegen.model.type.NestedTypeDto;
-import org.javahelpers.codegen.model.type.NestedTypeDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
@@ -221,13 +220,13 @@ class CodegenDtoBuildersTest {
   @Test
   void buildsNestedType() {
     MethodDto method = MethodDtoBuilder.create().methodName("apply").build();
-    NestedTypeDto dto =
-        NestedTypeDtoBuilder.create()
-            .typeName("Factory")
+    ClassDeclarationDto dto =
+        ClassDeclarationDtoBuilder.create()
+            .name("Factory")
             .method(method)
             .annotation(ANNOTATION)
             .build();
-    assertEquals("Factory", dto.getTypeName());
+    assertEquals("Factory", dto.getName());
     assertEquals(List.of(method), dto.getMethods());
     assertEquals(List.of(ANNOTATION), dto.getAnnotations());
   }
@@ -353,27 +352,25 @@ class CodegenDtoBuildersTest {
   @Test
   void buildsGenerationTarget() {
     InterfaceName contract = new InterfaceName("java.lang", "Runnable");
-    GenerationTargetClassDto dto =
-        GenerationTargetClassDtoBuilder.create()
-            .typeName("example", "Target")
-            .classField(f -> f.fieldName("value").fieldType(String.class))
+    ClassDeclarationDto dto =
+        ClassDeclarationDtoBuilder.create()
+            .name("Target")
+            .field(f -> f.fieldName("value").fieldType(String.class))
             .method(m -> m.methodName("apply"))
             .constructor(c -> {})
-            .generic(g -> g.name("T").upperBound(TypeName.of(Number.class)))
-            .interfaceName(Runnable.class)
-            .nestedType(n -> n.typeName("Factory"))
-            .classAnnotation(ANNOTATION)
-            .importStatement(List.class)
+            .genericParameter(g -> g.name("T").upperBound(TypeName.of(Number.class)))
+            .interfaceType(Runnable.class)
+            .nestedClass(n -> n.name("Factory"))
+            .annotation(ANNOTATION)
             .build();
-    assertEquals(new TypeName("example", "Target"), dto.getTypeName());
-    assertEquals("value", dto.getClassFields().get(0).getFieldName());
+    assertEquals("Target", dto.getName());
+    assertEquals("value", dto.getFields().get(0).getFieldName());
     assertEquals("apply", dto.getMethods().get(0).getMethodName());
     assertEquals(1, dto.getConstructors().size());
     assertEquals("T", dto.getGenerics().get(0).getName());
-    assertEquals(Set.of(contract), dto.getInterfaces());
-    assertEquals("Factory", dto.getNestedTypes().get(0).getTypeName());
-    assertEquals(List.of(ANNOTATION), dto.getClassAnnotations());
-    assertEquals(Set.of(IMPORT), dto.getImports());
+    assertEquals(List.of(contract), dto.getInterfaces());
+    assertEquals("Factory", dto.getNestedTypes().get(0).getName());
+    assertEquals(List.of(ANNOTATION), dto.getAnnotations());
   }
 
   @Test

@@ -34,6 +34,8 @@ import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
@@ -42,13 +44,13 @@ import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.type.GenericParameterDto;
 import org.javahelpers.codegen.model.type.GenericParameterDtoBuilder;
-import org.javahelpers.codegen.model.type.NestedTypeDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.simple.builders.core.interfaces.IBuilderBase;
 import org.javahelpers.simple.builders.core.util.BuilderToStringStyle;
 import org.javahelpers.simple.builders.core.util.TrackedValue;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBuilder;
+import org.javahelpers.simple.builders.processor.model.type.BuilderNestedTypeDto.BuilderNestedKind;
 
 /**
  * Builder for {@code org.javahelpers.simple.builders.processor.model.type.BuilderNestedTypeDto}.
@@ -82,7 +84,7 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
   private TrackedValue<JavadocDto> javadoc = unsetValue();
 
   /** Tracked value for <code>kind</code>: kind. */
-  private TrackedValue<NestedTypeDto.NestedTypeKind> kind = unsetValue();
+  private TrackedValue<BuilderNestedKind> kind = unsetValue();
 
   /** Tracked value for <code>typeName</code>: typeName. */
   private TrackedValue<String> typeName = unsetValue();
@@ -203,13 +205,13 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
   /**
    * Sets the value for <code>kind</code> by invoking the provided supplier.
    *
-   * <p>Generated from setter {@link BuilderNestedTypeDto#setKind(NestedTypeDto.NestedTypeKind)
-   * setKind(NestedTypeDto.NestedTypeKind kind)}
+   * <p>Generated from setter {@link BuilderNestedTypeDto#setKind(BuilderNestedKind)
+   * setKind(BuilderNestedKind kind)}
    *
    * @param kindSupplier supplier for kind
    * @return current instance of builder
    */
-  public BuilderNestedTypeDtoBuilder kind(Supplier<NestedTypeDto.NestedTypeKind> kindSupplier) {
+  public BuilderNestedTypeDtoBuilder kind(Supplier<BuilderNestedKind> kindSupplier) {
     this.kind = changedValue(kindSupplier.get());
     return this;
   }
@@ -217,13 +219,13 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
   /**
    * Sets the value for <code>kind</code>.
    *
-   * <p>Generated from setter {@link BuilderNestedTypeDto#setKind(NestedTypeDto.NestedTypeKind)
-   * setKind(NestedTypeDto.NestedTypeKind kind)}
+   * <p>Generated from setter {@link BuilderNestedTypeDto#setKind(BuilderNestedKind)
+   * setKind(BuilderNestedKind kind)}
    *
    * @param kind kind
    * @return current instance of builder
    */
-  public BuilderNestedTypeDtoBuilder kind(NestedTypeDto.NestedTypeKind kind) {
+  public BuilderNestedTypeDtoBuilder kind(BuilderNestedKind kind) {
     this.kind = changedValue(kind);
     return this;
   }
@@ -717,6 +719,39 @@ public class BuilderNestedTypeDtoBuilder implements IBuilderBase<BuilderNestedTy
     this.annotations.ifSet(
         values -> result.getAnnotations().addAll(Objects.requireNonNull(values)));
     return result;
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    BuilderNestedTypeDtoBuilder that = (BuilderNestedTypeDtoBuilder) o;
+    return new EqualsBuilder()
+        .append(genericParameters, that.genericParameters)
+        .append(javadoc, that.javadoc)
+        .append(kind, that.kind)
+        .append(typeName, that.typeName)
+        .append(visibility, that.visibility)
+        .append(methods, that.methods)
+        .append(annotations, that.annotations)
+        .isEquals();
+  }
+
+  @Override
+  public int hashCode() {
+    return new HashCodeBuilder(17, 37)
+        .append(genericParameters)
+        .append(javadoc)
+        .append(kind)
+        .append(typeName)
+        .append(visibility)
+        .append(methods)
+        .append(annotations)
+        .toHashCode();
   }
 
   /**
