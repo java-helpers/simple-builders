@@ -91,7 +91,7 @@
     <plugin.maven.project-info-reports.version>3.9.0</plugin.maven.project-info-reports.version>
     <plugin.maven.resources.version>3.5.0</plugin.maven.resources.version>
     <plugin.maven.site.version>3.22.0</plugin.maven.site.version>
-    <plugin.maven.source.version>3.4.0</plugin.maven.source.version>
+    <plugin.maven.source.version>3.5.0</plugin.maven.source.version>
     <plugin.maven.surefire.version>3.7.0</plugin.maven.surefire.version>
     <plugin.sonar.version>5.9.0.7382</plugin.sonar.version>
     <plugin.versions.version>2.26.0</plugin.versions.version>
