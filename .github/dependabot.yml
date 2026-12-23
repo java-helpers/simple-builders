@@ -19,6 +19,7 @@ updates:
     directories:
       - "/"
       - "/core"
+      - "/codegen-testing"
       - "/processor"
       - "/example-custom-generator"
       - "/example"
