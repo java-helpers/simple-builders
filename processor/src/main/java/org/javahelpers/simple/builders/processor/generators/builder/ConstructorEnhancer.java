@@ -28,6 +28,7 @@ import static org.javahelpers.codegen.analysis.JavaLangAnalyser.hasNotAnnotation
 
 import java.util.LinkedHashSet;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import javax.lang.model.SourceVersion;
@@ -41,6 +42,7 @@ import org.javahelpers.codegen.model.method.ConstructorDtoBuilder;
 import org.javahelpers.codegen.model.method.MethodCodeDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNamePrimitive;
+import org.javahelpers.simple.builders.core.annotations.BuilderProperty;
 import org.javahelpers.simple.builders.core.annotations.IgnoreInBuilder;
 import org.javahelpers.simple.builders.processor.generators.BuilderEnhancer;
 import org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil;
@@ -134,11 +136,21 @@ public class ConstructorEnhancer implements BuilderEnhancer {
                       getterName, fieldName, getterName);
                   codeDto.addCodeBlockImport(IllegalArgumentException.class);
                 }
+                if (field.getGetterInfo().optional()) {
+                  codeDto.addStaticMethodArgument(
+                      MethodGeneratorUtil.TRACKED_VALUE_INITIAL_VALUE_OF_LABEL,
+                      MethodGeneratorUtil.TRACKED_VALUE_INITIAL_VALUE_OF);
+                }
                 codeDto.append(
-                    """
-                    this.%s = $TrackedValue.initialValue:T(instance.%s());
-                    """
-                        .formatted(fieldName, getterName));
+                    field.getGetterInfo().optional()
+                        ? """
+                          this.%s = $TrackedValue.initialValueOf:T(instance.%s());
+                          """
+                            .formatted(fieldName, getterName)
+                        : """
+                          this.%s = $TrackedValue.initialValue:T(instance.%s());
+                          """
+                            .formatted(fieldName, getterName));
               });
       // If no getter available - cannot initialize this field
       // Leave it unset (will use unsetValue() from field initializer)
@@ -184,7 +196,11 @@ public class ConstructorEnhancer implements BuilderEnhancer {
   }
 
   private static String getterPropertyName(ExecutableElement method) {
-    String propertyName = JavaLangAnalyser.propertyNameOf(method);
+    String propertyName =
+        Optional.ofNullable(method.getAnnotation(BuilderProperty.class))
+            .map(BuilderProperty::value)
+            .filter(StringUtils::isNotBlank)
+            .orElseGet(() -> JavaLangAnalyser.propertyNameOf(method));
     return propertyName.isEmpty() || !SourceVersion.isName(propertyName) ? null : propertyName;
   }
 

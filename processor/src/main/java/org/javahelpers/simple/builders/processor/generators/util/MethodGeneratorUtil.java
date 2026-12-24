@@ -72,6 +72,9 @@ public final class MethodGeneratorUtil {
   public static final String TRACKED_VALUE_INITIAL_VALUE =
       TrackedValue.class.getName() + ".initialValue";
   public static final String TRACKED_VALUE_INITIAL_VALUE_LABEL = "TrackedValue.initialValue";
+  public static final String TRACKED_VALUE_INITIAL_VALUE_OF =
+      TrackedValue.class.getName() + ".initialValueOf";
+  public static final String TRACKED_VALUE_INITIAL_VALUE_OF_LABEL = "TrackedValue.initialValueOf";
 
   private MethodGeneratorUtil() {
     // Utility class - prevent instantiation

@@ -147,11 +147,11 @@ class UncopyablePropertiesWarningTest {
     assertThat(compilation).succeeded();
     assertEquals(1, copyWarnings(compilation));
     String warning = copyWarningText(compilation);
-    assertTrue(warning.contains("cannot copy 4 properties"), warning);
+    assertTrue(warning.contains("cannot copy 3 properties"), warning);
     assertTrue(warning.contains("writeOnly"), warning);
-    assertTrue(warning.contains("optionalValue"), warning);
     assertTrue(warning.contains("ignored"), warning);
     assertTrue(warning.contains("getterOnly"), warning);
+    // optionalValue is copied through its Optional getter (initialValueOf) and does not warn
   }
 
   /** Getter-only wrapped-Boolean properties are detected like primitive boolean getters. */

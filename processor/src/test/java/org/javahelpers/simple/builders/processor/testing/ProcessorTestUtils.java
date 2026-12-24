@@ -93,6 +93,51 @@ public final class ProcessorTestUtils {
   }
 
   /**
+   * Compiles the given source with the {@link BuilderProcessor} into a fresh directory and returns
+   * a class loader over the compiled classes, so tests can execute the generated builder at
+   * runtime.
+   *
+   * @param sources the sources to compile
+   * @return class loader containing the compiled fixture and generated builder classes
+   */
+  public static ClassLoader compileToClassLoader(JavaFileObject... sources) throws Exception {
+    java.nio.file.Path dir = java.nio.file.Files.createTempDirectory("builder-runtime-probe");
+    javax.tools.JavaCompiler compiler = javax.tools.ToolProvider.getSystemJavaCompiler();
+    javax.tools.DiagnosticCollector<javax.tools.JavaFileObject> diagnostics =
+        new javax.tools.DiagnosticCollector<>();
+    boolean ok;
+    try (javax.tools.StandardJavaFileManager fileManager =
+        compiler.getStandardFileManager(diagnostics, null, null)) {
+      fileManager.setLocation(
+          javax.tools.StandardLocation.CLASS_OUTPUT, java.util.List.of(dir.toFile()));
+      fileManager.setLocation(
+          javax.tools.StandardLocation.SOURCE_OUTPUT, java.util.List.of(dir.toFile()));
+      ok =
+          compiler
+              .getTask(
+                  null,
+                  fileManager,
+                  diagnostics,
+                  java.util.List.of("-processor", BuilderProcessor.class.getName()),
+                  null,
+                  java.util.List.of(sources))
+              .call();
+    }
+    if (!ok) {
+      throw new IllegalStateException(
+          """
+          fixture compilation failed:
+          %s"""
+              .formatted(
+                  diagnostics.getDiagnostics().stream()
+                      .map(Object::toString)
+                      .collect(java.util.stream.Collectors.joining("\n"))));
+    }
+    return new java.net.URLClassLoader(
+        new java.net.URL[] {dir.toUri().toURL()}, ProcessorTestUtils.class.getClassLoader());
+  }
+
+  /**
    * Asserts that none of the compilation's warnings contains the given text (case-insensitive).
    *
    * @param compilation the compilation result to check
