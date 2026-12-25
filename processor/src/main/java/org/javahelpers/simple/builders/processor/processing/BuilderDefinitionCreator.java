@@ -54,6 +54,7 @@ import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.core.ClassFieldDto;
 import org.javahelpers.codegen.model.core.ClassFieldDtoBuilder;
 import org.javahelpers.codegen.model.core.DeprecationInfoDto;
+import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.method.ConstructorDto;
@@ -488,7 +489,8 @@ public class BuilderDefinitionCreator {
             new TypeName("org.javahelpers.simple.builders.core.util", "TrackedValue"),
             field.getFieldType())
         .visibility(AccessModifier.PRIVATE)
-        .literalInitializer("unsetValue()")
+        .literalInitializer(
+            ValueExpression.staticMethod(TypeName.of(TrackedValue.class), "unsetValue"))
         .javadoc(field.getJavaDoc())
         .fieldTypeImport("org.javahelpers.simple.builders.core.util", "TrackedValue")
         .fieldTypeImport(field.getFieldType())

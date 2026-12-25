@@ -43,6 +43,7 @@ import org.javahelpers.codegen.model.core.GenerationTargetDto;
 import org.javahelpers.codegen.model.declaration.ClassDeclarationDtoBuilder;
 import org.javahelpers.codegen.model.declaration.InterfaceDeclarationDtoBuilder;
 import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
+import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.javadoc.JavadocTagDto;
 import org.javahelpers.codegen.model.method.MethodCodeDto;
 import org.javahelpers.codegen.model.method.MethodCodeDtoBuilder;
@@ -114,6 +115,93 @@ class RoasterCodeGeneratorTest {
     Compilation compilation =
         CodegenTestUtils.createCompiler()
             .compile(JavaFileObjects.forSourceString("test.StaticMethodTarget", source));
+    assertThat(compilation).succeededWithoutWarnings();
+  }
+
+  @Test
+  void staticMethodTemplateRendersAsTextBlock() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "test",
+            ClassDeclarationDtoBuilder.create()
+                .name("StaticMethodTemplateTarget")
+                .visibility(AccessModifier.PUBLIC)
+                .method(
+                    method ->
+                        method
+                            .methodName("use")
+                            .modifier(AccessModifier.PUBLIC)
+                            .methodCodeDto(
+                                code ->
+                                    code.codeFormat("$factory.of:T();")
+                                        .codeArgumentStaticMethod(
+                                            "factory.of", "alpha.Factory.of")))
+                .build());
+
+    String source =
+        assertGeneratedSource(
+            """
+            package test;
+            import static alpha.Factory.of;
+            public class StaticMethodTemplateTarget {
+              public void use() {
+                of();
+              }
+            }
+            """,
+            classDef);
+    assertCompilesWithFactory("StaticMethodTemplateTarget", source);
+  }
+
+  @Test
+  void staticMethodExpressionInitializerRendersAsTextBlock() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "test",
+            ClassDeclarationDtoBuilder.create()
+                .name("StaticMethodExpressionTarget")
+                .visibility(AccessModifier.PUBLIC)
+                .field(
+                    field ->
+                        field
+                            .fieldName("value")
+                            .fieldType(String.class)
+                            .visibility(AccessModifier.PRIVATE)
+                            .literalInitializer(
+                                ValueExpression.staticMethod(
+                                    TypeName.parse("alpha.Factory"), "of")))
+                .build());
+
+    String source =
+        assertGeneratedSource(
+            """
+            package test;
+            import static alpha.Factory.of;
+            public class StaticMethodExpressionTarget {
+              private String value = of();
+            }
+            """,
+            classDef);
+    assertCompilesWithFactory("StaticMethodExpressionTarget", source);
+  }
+
+  private static void assertCompilesWithFactory(String className, String source) {
+    Compilation compilation =
+        CodegenTestUtils.createCompiler()
+            .compile(
+                JavaFileObjects.forSourceString("test." + className, source),
+                JavaFileObjects.forSourceString(
+                    "alpha.Factory",
+                    """
+                    package alpha;
+                    public final class Factory {
+                      private Factory() {
+                      }
+                      public static String of() {
+                        return "x";
+                      }
+                    }
+                    """));
     assertThat(compilation).succeededWithoutWarnings();
   }
 
@@ -931,12 +1019,14 @@ class RoasterCodeGeneratorTest {
   }
 
   /** Generates {@code classDef} and compares the emitted source against {@code expected}. */
-  static void assertGeneratedSource(String expected, GenerationTargetDto classDef)
+  static String assertGeneratedSource(String expected, GenerationTargetDto classDef)
       throws Exception {
+    String source = generate(classDef).generatedSource();
     assertNormalizedEquals(
         expected,
-        generate(classDef).generatedSource(),
+        source,
         "generated " + classDef.getTypeName().getClassName() + " must match the expected source");
+    return source;
   }
 
   /** A builder-style DTO: private target field, one delegating setter, one build method. */
