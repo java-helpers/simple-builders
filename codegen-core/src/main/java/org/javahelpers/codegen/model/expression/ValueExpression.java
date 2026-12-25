@@ -39,8 +39,9 @@ import org.javahelpers.codegen.model.type.TypeName;
  * escape and quote as a Java string literal when rendering; for {@link Kind#CLASS} and {@link
  * Kind#ENUM_CONSTANT} it is the simple-name source expression ({@code String.class}, {@code
  * RetentionPolicy.RUNTIME}) that gets qualified with the package of {@link #getReferencedType()}
- * when the simple name collides in the generated compilation unit; for {@link Kind#RAW} the value
- * is passed through verbatim.
+ * when the simple name collides in the generated compilation unit; for {@link Kind#STATIC_METHOD}
+ * it is the bare method name, rendered unqualified or collision-aware through the owner type; for
+ * {@link Kind#RAW} the value is passed through verbatim.
  *
  * <p>So the referenced type serves two purposes: import collection and collision qualification of
  * the value at render time.
@@ -64,6 +65,12 @@ public class ValueExpression {
     NUMBER,
     /** Boolean literal ({@code true} or {@code false}), passed through verbatim. */
     BOOLEAN,
+    /**
+     * Static method invocation: the value is the bare method name, the referenced type is the
+     * owner. Rendered unqualified when the owner's static import is effective in the compilation
+     * unit, otherwise as collision-aware {@code Owner.method()}.
+     */
+    STATIC_METHOD,
     /**
      * Nested annotation value (e.g. {@code @InnerMeta(value = "x")}) — the member carries a nested
      * {@link AnnotationDto} rendered recursively, including import collection and collision
@@ -173,6 +180,19 @@ public class ValueExpression {
    */
   public AnnotationDto getAnnotation() {
     return annotation;
+  }
+
+  /**
+   * Creates a static method invocation expression: the bare method name with the owner type as
+   * reference. Backends render it unqualified when the owner's static import is effective and
+   * collision-aware qualified otherwise.
+   *
+   * @param ownerType the type owning the static method
+   * @param methodName the static method name
+   * @return the expression
+   */
+  public static ValueExpression staticMethod(TypeName ownerType, String methodName) {
+    return new ValueExpression(methodName, ownerType, Kind.STATIC_METHOD);
   }
 
   /**

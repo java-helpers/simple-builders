@@ -27,11 +27,21 @@ package org.javahelpers.codegen.processing;
 import java.io.IOException;
 import java.io.Writer;
 import java.net.URI;
+import java.util.LinkedHashSet;
+import java.util.Optional;
+import java.util.Set;
 import javax.annotation.processing.ProcessingEnvironment;
+import javax.lang.model.element.Element;
+import javax.lang.model.element.ElementKind;
+import javax.lang.model.element.Modifier;
+import javax.lang.model.element.PackageElement;
+import javax.lang.model.element.TypeElement;
 import javax.tools.JavaFileObject;
 import org.javahelpers.codegen.GeneratedSourceFile;
 import org.javahelpers.codegen.GenerationEnvironment;
 import org.javahelpers.codegen.GenerationIssueReporter;
+import org.javahelpers.codegen.ImportMemberLookup;
+import org.javahelpers.codegen.ImportTypeLookup;
 import org.javahelpers.codegen.logging.PerformanceTracker;
 import org.javahelpers.codegen.logging.ProcessingLogger;
 
@@ -104,6 +114,64 @@ public class AnnotationProcessingEnvironment implements GenerationEnvironment {
   @Override
   public GenerationIssueReporter getIssueReporter() {
     return issueReporter;
+  }
+
+  @Override
+  public ImportMemberLookup getImportMemberLookup() {
+    return this::findImportableStaticMethods;
+  }
+
+  @Override
+  public ImportTypeLookup getImportTypeLookup() {
+    return this::findImportablePackageTypes;
+  }
+
+  private Optional<Set<String>> findImportablePackageTypes(
+      String packageName, String usagePackageName) {
+    PackageElement packageElement =
+        processingEnvironment.getElementUtils().getPackageElement(packageName);
+    if (packageElement == null) {
+      return Optional.empty();
+    }
+    Set<String> importable = new LinkedHashSet<>();
+    for (Element type : packageElement.getEnclosedElements()) {
+      if (type instanceof TypeElement && isAccessibleFrom(type, usagePackageName)) {
+        importable.add(type.getSimpleName().toString());
+      }
+    }
+    return Optional.of(importable);
+  }
+
+  private Optional<Set<String>> findImportableStaticMethods(
+      String qualifiedTypeName, String usagePackageName) {
+    TypeElement typeElement =
+        processingEnvironment.getElementUtils().getTypeElement(qualifiedTypeName);
+    if (typeElement == null) {
+      return Optional.empty();
+    }
+    Set<String> importable = new LinkedHashSet<>();
+    for (Element member : processingEnvironment.getElementUtils().getAllMembers(typeElement)) {
+      if (member.getKind() == ElementKind.METHOD
+          && member.getModifiers().contains(Modifier.STATIC)
+          && isAccessibleFrom(member, usagePackageName)) {
+        importable.add(member.getSimpleName().toString());
+      }
+    }
+    return Optional.of(importable);
+  }
+
+  private boolean isAccessibleFrom(Element member, String usagePackageName) {
+    if (member.getModifiers().contains(Modifier.PUBLIC)) {
+      return true;
+    }
+    if (member.getModifiers().contains(Modifier.PRIVATE)) {
+      return false;
+    }
+    // Generated types do not extend the static-import owner, so protected and package-private
+    // members are only accessible when the declaring package matches the usage package.
+    String declaringPackage =
+        processingEnvironment.getElementUtils().getPackageOf(member).getQualifiedName().toString();
+    return declaringPackage.equals(usagePackageName);
   }
 
   @Override

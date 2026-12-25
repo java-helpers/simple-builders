@@ -27,6 +27,7 @@ package org.javahelpers.simple.builders.processor;
 import static com.google.testing.compile.CompilationSubject.assertThat;
 import static org.javahelpers.codegen.testing.ProcessorAsserts.assertContaining;
 import static org.javahelpers.simple.builders.processor.testing.BuilderAsserts.assertGenerationSucceeded;
+import static org.javahelpers.simple.builders.processor.testing.ProcessorTestUtils.compile;
 import static org.javahelpers.simple.builders.processor.testing.ProcessorTestUtils.createCompiler;
 import static org.javahelpers.simple.builders.processor.testing.ProcessorTestUtils.forSource;
 import static org.javahelpers.simple.builders.processor.testing.ProcessorTestUtils.loadGeneratedSource;
@@ -36,6 +37,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import com.google.testing.compile.Compilation;
 import java.util.stream.Stream;
 import javax.tools.JavaFileObject;
+import org.javahelpers.codegen.testing.ProcessorAsserts;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -417,5 +419,58 @@ class ReservedPropertyNameTest {
                 + "No getter yielding a legal name was found")
         .inFile(dto)
         .onLine(6);
+  }
+
+  @Test
+  void trackedValueMembers_areQualifiedWhenPropertiesCollide() {
+    JavaFileObject dto =
+        simpleBuilderClass(
+            "test",
+            "PersonDto",
+            """
+                private final String changedValue;
+                private final String initialValue;
+                private final String unsetValue;
+
+                public PersonDto(String changedValue, String initialValue, String unsetValue) {
+                  this.changedValue = changedValue;
+                  this.initialValue = initialValue;
+                  this.unsetValue = unsetValue;
+                }
+
+                public String getChangedValue() {
+                  return changedValue;
+                }
+
+                public String getInitialValue() {
+                  return initialValue;
+                }
+
+                public String getUnsetValue() {
+                  return unsetValue;
+                }
+            """);
+
+    Compilation compilation = compile(dto);
+    String generatedCode = loadGeneratedSource(compilation, "PersonDtoBuilder");
+    assertGenerationSucceeded(compilation, "PersonDtoBuilder", generatedCode);
+
+    ProcessorAsserts.assertNotContaining(
+        generatedCode,
+        "import static org.javahelpers.simple.builders.core.util.TrackedValue.changedValue;",
+        "import static org.javahelpers.simple.builders.core.util.TrackedValue.initialValue;",
+        "import static org.javahelpers.simple.builders.core.util.TrackedValue.unsetValue;");
+    ProcessorAsserts.assertContaining(
+        generatedCode,
+        "import org.javahelpers.simple.builders.core.util.TrackedValue;",
+        "private TrackedValue<String> changedValue = TrackedValue.unsetValue();",
+        "private TrackedValue<String> initialValue = TrackedValue.unsetValue();",
+        "private TrackedValue<String> unsetValue = TrackedValue.unsetValue();",
+        "this.changedValue = TrackedValue.initialValue(instance.getChangedValue());",
+        "this.initialValue = TrackedValue.initialValue(instance.getInitialValue());",
+        "this.unsetValue = TrackedValue.initialValue(instance.getUnsetValue());",
+        "this.changedValue = TrackedValue.changedValue(changedValue);",
+        "this.initialValue = TrackedValue.changedValue(initialValue);",
+        "this.unsetValue = TrackedValue.changedValue(unsetValue);");
   }
 }
