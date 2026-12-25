@@ -153,6 +153,28 @@ class UncopyablePropertiesWarningTest {
     assertTrue(warning.contains("writeOnly"), warning);
     assertTrue(warning.contains("ignored"), warning);
     assertTrue(warning.contains("getterOnly"), warning);
+    // optionalValue is copied through its Optional getter (initialValueOf) and does not warn
+  }
+
+  /** Explicitly mapped getter and setter serve the same builder property and produce no warning. */
+  @Test
+  void explicitGetterMappingNoWarning() {
+    Compilation compilation =
+        ProcessorTestUtils.compile(
+            ProcessorTestUtils.simpleBuilderClassWithImport(
+                "test",
+                "MappedCopyableDto",
+                org.javahelpers.simple.builders.core.annotations.BuilderProperty.class,
+                """
+                    private String name;
+                    @BuilderProperty("name")
+                    public String readName() { return name; }
+                    @BuilderProperty("name")
+                    public void writeName(String value) { this.name = value; }
+                """));
+
+    assertThat(compilation).succeeded();
+    assertEquals(0, copyWarnings(compilation));
   }
 
   /** Getter-only wrapped-Boolean properties are detected like primitive boolean getters. */
