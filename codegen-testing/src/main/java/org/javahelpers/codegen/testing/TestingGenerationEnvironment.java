@@ -30,6 +30,7 @@ import java.net.URI;
 import org.javahelpers.codegen.GeneratedSourceFile;
 import org.javahelpers.codegen.GenerationEnvironment;
 import org.javahelpers.codegen.GenerationIssueReporter;
+import org.javahelpers.codegen.ImportMemberLookup;
 import org.javahelpers.codegen.logging.NoOpPerformanceTracker;
 import org.javahelpers.codegen.logging.PerformanceTracker;
 import org.javahelpers.codegen.logging.ProcessingLogger;
@@ -50,6 +51,7 @@ public final class TestingGenerationEnvironment implements GenerationEnvironment
   private final ProcessingLogger logger;
   private final boolean writable;
   private InMemorySourceFile writtenFile;
+  private ImportMemberLookup importMemberLookup = ImportMemberLookup.unavailable();
 
   private TestingGenerationEnvironment(ProcessingLogger logger, boolean writable) {
     this.logger = logger;
@@ -75,6 +77,22 @@ public final class TestingGenerationEnvironment implements GenerationEnvironment
    */
   public static TestingGenerationEnvironment createUnwritable(ProcessingLogger logger) {
     return new TestingGenerationEnvironment(logger, false);
+  }
+
+  /**
+   * Configures the host-backed import member lookup fixture.
+   *
+   * @param lookup lookup fixture returning importable static members per owner type
+   * @return this environment
+   */
+  public TestingGenerationEnvironment withImportMemberLookup(ImportMemberLookup lookup) {
+    this.importMemberLookup = lookup;
+    return this;
+  }
+
+  @Override
+  public ImportMemberLookup getImportMemberLookup() {
+    return importMemberLookup;
   }
 
   @Override

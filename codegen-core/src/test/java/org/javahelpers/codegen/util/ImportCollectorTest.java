@@ -42,6 +42,7 @@ import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
 import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.imports.RegularImport;
+import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDtoBuilder;
 import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.method.CodeTemplateDtoBuilder;
@@ -272,6 +273,13 @@ class ImportCollectorTest {
         .toList();
   }
 
+  /** Import descriptions prefixed with {@code "static "} for static imports. */
+  private static List<String> importDescriptions(GenerationTargetDto classDef) {
+    return ImportCollector.collectAndSortImports(classDef).stream()
+        .map(i -> (i.isStatic() ? "static " : "") + i.getFullyQualifiedName())
+        .toList();
+  }
+
   @Test
   void skipsJavaLangAndSamePackageTypes() {
     GenerationTargetDto classDef =
@@ -382,6 +390,200 @@ class ImportCollectorTest {
     collector.addTypeImports(new TypeNameNested(new TypeName("com.two", "Other"), "Inner"));
 
     assertEquals(Set.of("Inner"), collector.getCollidingSimpleNames());
+  }
+
+  @Test
+  void dropsStaticImportsWithSameMemberFromDifferentOwners() {
+    GenerationTargetDto classDef =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .method(
+                m ->
+                    m.methodName("use")
+                        .methodCodeDto(
+                            c ->
+                                c.codeFormat("$first.of:T(); $second.of:T();")
+                                    .codeArgumentStaticMethod("first.of", "alpha.FirstFactory.of")
+                                    .codeArgumentStaticMethod(
+                                        "second.of", "beta.SecondFactory.of")))
+            .buildTarget();
+
+    // neither member is statically imported because both owners declare the same member name;
+    // instead both owner types are imported for the qualified fallback
+    assertEquals(
+        List.of("alpha.FirstFactory", "beta.SecondFactory"),
+        importDescriptions(classDef),
+        "no static import for either colliding member, both owner types imported");
+  }
+
+  /** Wildcard imports stay effective; the explicit resolution never binds colliding members. */
+  @Test
+  void keepsWildcardImportButResolvesCollidingMembersQualified() {
+    GenerationTargetDto classDef =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .method(
+                m ->
+                    m.methodName("use")
+                        .methodCodeDto(
+                            c ->
+                                c.codeFormat("$first.of:T(); $second.of:T();")
+                                    .codeArgumentStaticMethod("first.of", "alpha.FirstFactory.of")
+                                    .codeArgumentStaticMethod("second.of", "beta.SecondFactory.of")
+                                    .codeBlockImport(
+                                        new StaticImport(
+                                            TypeName.parse("alpha.FirstFactory"), "*"))))
+            .buildTarget();
+
+    // the wildcard import remains effective for raw code blocks; rendering no longer infers
+    // unqualified usage from it because the explicit resolution decides per reference
+    assertEquals(
+        List.of("static alpha.FirstFactory.*", "alpha.FirstFactory", "beta.SecondFactory"),
+        importDescriptions(classDef),
+        "wildcard import stays effective once rendering resolves references explicitly");
+
+    ImportResolution resolution =
+        new ImportCollector(new TypeName("test", "Target"))
+            .collectImports(classDef)
+            .getImportResolution();
+    assertEquals(
+        ImportResolution.StaticMethodRendering.UNQUALIFIED,
+        resolution.resolveStaticMethod(TypeName.parse("alpha.FirstFactory"), "of"),
+        "single wildcard owner is the only possible provider once ambiguous exacts are dropped");
+    assertEquals(
+        ImportResolution.StaticMethodRendering.OWNER_QUALIFIED,
+        resolution.resolveStaticMethod(TypeName.parse("beta.SecondFactory"), "of"),
+        "colliding member renders owner-qualified for the second owner as well");
+  }
+
+  /** Host member lookup decides which wildcard owner can provide the member. */
+  @Test
+  void resolvesWildcardBindingThroughHostMemberLookup() {
+    GenerationTargetDto classDef =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .method(
+                m ->
+                    m.methodName("use")
+                        .methodCodeDto(
+                            c ->
+                                c.codeFormat("$first.of:T(); $second.of:T();")
+                                    .codeArgumentStaticMethod("first.of", "alpha.FirstFactory.of")
+                                    .codeArgumentStaticMethod("second.of", "beta.SecondFactory.of")
+                                    .codeBlockImport(
+                                        new StaticImport(TypeName.parse("alpha.FirstFactory"), "*"))
+                                    .codeBlockImport(
+                                        new StaticImport(
+                                            TypeName.parse("beta.SecondFactory"), "*"))))
+            .buildTarget();
+
+    ImportResolution resolution =
+        new ImportCollector(
+                new TypeName("com.example", "Dto"),
+                null,
+                (owner, usagePackage) ->
+                    java.util.Optional.of(
+                        "alpha.FirstFactory".equals(owner) ? Set.of("of") : Set.of()))
+            .collectImports(classDef)
+            .getImportResolution();
+
+    assertEquals(
+        ImportResolution.StaticMethodRendering.UNQUALIFIED,
+        resolution.resolveStaticMethod(TypeName.parse("alpha.FirstFactory"), "of"),
+        "only alpha exposes the member accessibly, so its reference binds unqualified");
+    assertEquals(
+        ImportResolution.StaticMethodRendering.OWNER_QUALIFIED,
+        resolution.resolveStaticMethod(TypeName.parse("beta.SecondFactory"), "of"),
+        "beta does not expose the member and must render owner-qualified");
+  }
+
+  /** Two wildcard owners exposing the same member make the simple name ambiguous. */
+  @Test
+  void resolvesAmbiguousWildcardProvidersQualified() {
+    ImportResolution resolution =
+        new ImportResolution(
+            Set.of(
+                new StaticImport(TypeName.parse("alpha.FirstFactory"), "*"),
+                new StaticImport(TypeName.parse("beta.SecondFactory"), "*")),
+            new ImportCollector(new TypeName("com.example", "Dto")).getCollidingSimpleNames(),
+            (owner, usagePackage) -> java.util.Optional.of(Set.of("of")),
+            "com.example");
+
+    assertEquals(
+        ImportResolution.StaticMethodRendering.OWNER_QUALIFIED,
+        resolution.resolveStaticMethod(TypeName.parse("alpha.FirstFactory"), "of"),
+        "both wildcard owners expose the member, so unqualified usage would be ambiguous");
+  }
+
+  /** A unique exact static import binds the simple name and renders the member unqualified. */
+  @Test
+  void resolvesUniqueExactStaticImportUnqualified() {
+    GenerationTargetDto classDef =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .method(
+                m ->
+                    m.methodName("use")
+                        .methodCodeDto(
+                            c ->
+                                c.codeFormat("$first.of:T();")
+                                    .codeArgumentStaticMethod("first.of", "alpha.FirstFactory.of")))
+            .buildTarget();
+
+    ImportResolution resolution =
+        new ImportCollector(new TypeName("test", "Target"))
+            .collectImports(classDef)
+            .getImportResolution();
+    assertEquals(
+        ImportResolution.StaticMethodRendering.UNQUALIFIED,
+        resolution.resolveStaticMethod(TypeName.parse("alpha.FirstFactory"), "of"),
+        "unique exact static import binds the simple member name");
+  }
+
+  @Test
+  void keepsStaticImportWithoutMemberCollision() {
+    GenerationTargetDto classDef =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .method(
+                m ->
+                    m.methodName("use")
+                        .methodCodeDto(
+                            c ->
+                                c.codeFormat("$factory.of:T();")
+                                    .codeArgumentStaticMethod("factory.of", "alpha.Factory.of")))
+            .buildTarget();
+
+    // the member is statically imported and the owner type has no import of its own
+    assertEquals(
+        List.of("static alpha.Factory.of"),
+        importDescriptions(classDef),
+        "only the static member import, no owner type import");
+  }
+
+  @Test
+  void keepsStaticMethodExpressionImportWithoutOwnerImport() {
+    GenerationTargetDto classDef =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .field(
+                f ->
+                    f.fieldName("value")
+                        .fieldType(String.class)
+                        .literalInitializer(
+                            ValueExpression.staticMethod(TypeName.parse("alpha.Factory"), "of")))
+            .buildTarget();
+
+    assertEquals(
+        List.of("static alpha.Factory.of"),
+        importDescriptions(classDef),
+        "a static method expression imports only its member while that import is effective");
   }
 
   @Test

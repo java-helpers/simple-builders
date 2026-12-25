@@ -32,6 +32,7 @@ import java.util.List;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
+import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.imports.RegularImport;
 import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.method.CodeTemplateDto;
@@ -434,6 +435,24 @@ class RoasterMapperTest {
           IllegalArgumentException.class,
           () -> new MethodCodeStaticMethodReference("create", qualifiedMethod));
     }
+  }
+
+  @Test
+  void mapValueExpression_staticMethodUsesExactAndWildcardStaticImports() {
+    TypeName owner = new TypeName("alpha", "Factory");
+    ValueExpression expression = ValueExpression.staticMethod(owner, "of");
+
+    assertEquals(
+        "of()",
+        RoasterMapper.mapValueExpression(
+            expression, collisions(), List.of(new StaticImport(owner, "of"))));
+    assertEquals(
+        "of()",
+        RoasterMapper.mapValueExpression(
+            expression, collisions(), List.of(new StaticImport(owner, "*"))));
+    assertEquals("Factory.of()", RoasterMapper.mapValueExpression(expression, collisions()));
+    assertEquals(
+        "alpha.Factory.of()", RoasterMapper.mapValueExpression(expression, collisions("Factory")));
   }
 
   @Test

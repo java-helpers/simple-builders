@@ -57,6 +57,17 @@ public interface GenerationEnvironment {
   GenerationIssueReporter getIssueReporter();
 
   /**
+   * Returns the host-backed lookup for members exposed through static-import-on-demand.
+   * Implementations without host type information return {@link ImportMemberLookup#unavailable()},
+   * which keeps wildcard resolution conservative.
+   *
+   * @return the import member lookup
+   */
+  default ImportMemberLookup getImportMemberLookup() {
+    return ImportMemberLookup.unavailable();
+  }
+
+  /**
    * Creates the target file for a generated type.
    *
    * @param qualifiedName the qualified name of the type being generated

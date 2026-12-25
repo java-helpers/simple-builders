@@ -27,6 +27,7 @@ package org.javahelpers.codegen.roaster;
 import static com.google.testing.compile.CompilationSubject.assertThat;
 import static org.javahelpers.codegen.testing.ProcessorAsserts.assertNormalizedEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -48,6 +49,7 @@ import org.javahelpers.codegen.model.declaration.InterfaceDeclarationDtoBuilder;
 import org.javahelpers.codegen.model.declaration.RecordDeclarationDtoBuilder;
 import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
 import org.javahelpers.codegen.model.expression.ValueExpression;
+import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.type.EnumConstantDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
@@ -93,6 +95,106 @@ class TypeDeclarationGenerationTest {
                     JavaFileObjects.forSourceString(
                         target.getTypeName().getFullQualifiedName(), source)))
         .succeeded();
+  }
+
+  @Test
+  void qualifiesStaticMethodsWhenMemberNamesCollideAcrossOwners() throws Exception {
+    GenerationTargetDto target =
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .method(
+                    m ->
+                        m.methodName("use")
+                            .methodCodeDto(
+                                c ->
+                                    c.codeFormat(
+                                            """
+                                            Object first = $first.of:T();
+                                            Object second = $second.of:T();
+                                            """)
+                                        .codeArgumentStaticMethod(
+                                            "first.of", "alpha.FirstFactory.of")
+                                        .codeArgumentStaticMethod(
+                                            "second.of", "beta.SecondFactory.of")))
+                .build());
+
+    String generated = generate(target);
+
+    assertFalse(generated.contains("import static alpha.FirstFactory.of;"), generated);
+    assertFalse(generated.contains("import static beta.SecondFactory.of;"), generated);
+    assertTrue(generated.contains("import alpha.FirstFactory;"), generated);
+    assertTrue(generated.contains("import beta.SecondFactory;"), generated);
+    assertTrue(generated.contains("Object first = FirstFactory.of();"), generated);
+    assertTrue(generated.contains("Object second = SecondFactory.of();"), generated);
+    assertCompilesAs(
+        "com.example.Dto",
+        generated,
+        """
+        package alpha;
+        public class FirstFactory {
+          public static Object of() {
+            return new Object();
+          }
+        }
+        """,
+        """
+        package beta;
+        public class SecondFactory {
+          public static Object of() {
+            return new Object();
+          }
+        }
+        """);
+  }
+
+  @Test
+  void qualifiesStaticFallbackTypesWhenOwnerTypesCollide() throws Exception {
+    GenerationTargetDto target =
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .method(
+                    m ->
+                        m.methodName("use")
+                            .methodCodeDto(
+                                c ->
+                                    c.codeFormat(
+                                            """
+                                            Object first = $first.of:T();
+                                            Object second = $second.of:T();
+                                            """)
+                                        .codeArgumentStaticMethod("first.of", "alpha.Text.of")
+                                        .codeArgumentStaticMethod("second.of", "beta.Text.of")))
+                .build());
+
+    String generated = generate(target);
+
+    assertFalse(generated.contains("import alpha.Text;"), generated);
+    assertFalse(generated.contains("import beta.Text;"), generated);
+    assertTrue(generated.contains("Object first = alpha.Text.of();"), generated);
+    assertTrue(generated.contains("Object second = beta.Text.of();"), generated);
+    assertCompilesAs(
+        "com.example.Dto",
+        generated,
+        """
+        package alpha;
+        public class Text {
+          public static Object of() {
+            return new Object();
+          }
+        }
+        """,
+        """
+        package beta;
+        public class Text {
+          public static Object of() {
+            return new Object();
+          }
+        }
+        """);
   }
 
   @ParameterizedTest
@@ -1006,6 +1108,117 @@ class TypeDeclarationGenerationTest {
     assertCompiles(generated);
   }
 
+  /** Host lookup proves only one wildcard owner exposes the member: it binds unqualified. */
+  @Test
+  void bindsUniqueWildcardProviderUnqualified() throws Exception {
+    GenerationTargetDto target =
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .method(
+                    m ->
+                        m.methodName("use")
+                            .methodCodeDto(
+                                c ->
+                                    c.codeFormat(
+                                            """
+                                            Object first = $first.of:T();
+                                            Object second = $second.of:T();
+                                            """)
+                                        .codeArgumentStaticMethod(
+                                            "first.of", "alpha.FirstFactory.of")
+                                        .codeArgumentStaticMethod(
+                                            "second.of", "beta.SecondFactory.of")
+                                        .codeBlockImport(
+                                            new StaticImport(
+                                                TypeName.parse("alpha.FirstFactory"), "*"))))
+                .build());
+
+    String generated =
+        generate(target, (owner, usagePackage) -> java.util.Optional.of(java.util.Set.of("of")));
+
+    assertTrue(generated.contains("import static alpha.FirstFactory.*;"), generated);
+    assertTrue(generated.contains("import beta.SecondFactory;"), generated);
+    assertTrue(generated.contains("Object first = of();"), generated);
+    assertTrue(generated.contains("Object second = SecondFactory.of();"), generated);
+    assertCompilesAs(
+        "com.example.Dto",
+        generated,
+        """
+        package alpha;
+        public class FirstFactory {
+          public static Object of() {
+            return new Object();
+          }
+        }
+        """,
+        """
+        package beta;
+        public class SecondFactory {
+          public static Object of() {
+            return new Object();
+          }
+        }
+        """);
+  }
+
+  /** Host lookup exposes the member on both wildcard owners: both render owner-qualified. */
+  @Test
+  void qualifiesAmbiguousWildcardProviders() throws Exception {
+    GenerationTargetDto target =
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .method(
+                    m ->
+                        m.methodName("use")
+                            .methodCodeDto(
+                                c ->
+                                    c.codeFormat(
+                                            """
+                                            Object first = $first.of:T();
+                                            Object second = $second.of:T();
+                                            """)
+                                        .codeArgumentStaticMethod(
+                                            "first.of", "alpha.FirstFactory.of")
+                                        .codeArgumentStaticMethod(
+                                            "second.of", "beta.SecondFactory.of")
+                                        .codeBlockImport(
+                                            new StaticImport(
+                                                TypeName.parse("alpha.FirstFactory"), "*"))
+                                        .codeBlockImport(
+                                            new StaticImport(
+                                                TypeName.parse("beta.SecondFactory"), "*"))))
+                .build());
+
+    String generated =
+        generate(target, (owner, usagePackage) -> java.util.Optional.of(java.util.Set.of("of")));
+
+    assertTrue(generated.contains("Object first = FirstFactory.of();"), generated);
+    assertTrue(generated.contains("Object second = SecondFactory.of();"), generated);
+    assertCompilesAs(
+        "com.example.Dto",
+        generated,
+        """
+        package alpha;
+        public class FirstFactory {
+          public static Object of() {
+            return new Object();
+          }
+        }
+        """,
+        """
+        package beta;
+        public class SecondFactory {
+          public static Object of() {
+            return new Object();
+          }
+        }
+        """);
+  }
+
   @Test
   void rendersTopLevelEnumConstantBodyAsTextBlock() throws Exception {
     GenerationTargetDto classDef =
@@ -1106,7 +1319,14 @@ class TypeDeclarationGenerationTest {
   }
 
   private static String generate(GenerationTargetDto classDef) throws Exception {
+    return generate(classDef, org.javahelpers.codegen.ImportMemberLookup.unavailable());
+  }
+
+  private static String generate(
+      GenerationTargetDto classDef, org.javahelpers.codegen.ImportMemberLookup lookup)
+      throws Exception {
     TestingGenerationEnvironment env = TestingGenerationEnvironment.create();
+    env.withImportMemberLookup(lookup);
     new RoasterCodeGenerator(
             env,
             new RoasterSourceFormatter(
