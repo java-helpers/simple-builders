@@ -116,15 +116,9 @@ public class ImportCollector {
     if (annotation.getAnnotationType() != null) {
       addTypeImports(annotation.getAnnotationType());
     }
-    for (ValueExpression member : annotation.getMembers().values()) {
-      if (member.getReferencedType() != null) {
-        addTypeImports(member.getReferencedType());
-      }
-      if (member.getAnnotation() != null) {
-        // nested annotations carry their own annotation type and typed members
-        addAnnotationImports(member.getAnnotation());
-      }
-    }
+    // member values are handled uniformly: referenced types, nested annotations, array
+    // elements and templates all recurse through the same expression import logic
+    annotation.getMembers().values().forEach(this::addExpressionImports);
     return this;
   }
 
@@ -274,6 +268,7 @@ public class ImportCollector {
     if (expression.getAnnotation() != null) {
       addAnnotationImports(expression.getAnnotation());
     }
+    expression.getElements().forEach(this::addExpressionImports);
     if (expression.getTemplate() != null) {
       expression.getTemplate().getCodeBlockImports().forEach(this::addImport);
       expression.getTemplate().getCodeArguments().stream()

@@ -28,7 +28,9 @@ import static org.javahelpers.codegen.builders.TrackedValue.changedValue;
 import static org.javahelpers.codegen.builders.TrackedValue.initialValue;
 import static org.javahelpers.codegen.builders.TrackedValue.unsetValue;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Objects;
@@ -393,6 +395,69 @@ public final class AnnotationDtoBuilder implements IBuilderBase<AnnotationDto> {
     AnnotationDtoBuilder nested = AnnotationDtoBuilder.create();
     annotationConsumer.accept(nested);
     return member(key, new ValueExpression(nested.build()));
+  }
+
+  /**
+   * Adds an array-valued member from prepared element expressions, e.g. {@code holders =
+   * \{@Holder("a"), @Holder("b")\}}. Elements may be of any kind except {@link
+   * ValueExpression.Kind#ARRAY} — nested arrays are illegal in Java.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * AnnotationDto result =
+   *     AnnotationDtoBuilder.create()
+   *         .annotationType("com.example", "Holders")
+   *         .addMemberArray(
+   *             "value",
+   *             ValueExpression.array(
+   *                 new ValueExpression(
+   *                     AnnotationDtoBuilder.create()
+   *                         .annotationType("com.example", "Holder")
+   *                         .addMemberString("value", "a")
+   *                         .build())))
+   *         .build();
+   * }</pre>
+   *
+   * @param key member name
+   * @param elements element expressions of the array
+   * @return current instance of builder
+   */
+  public AnnotationDtoBuilder addMemberArray(String key, ValueExpression... elements) {
+    return member(key, ValueExpression.array(elements));
+  }
+
+  /**
+   * Adds an array-valued member of nested annotations, each configured by its own consumer — the
+   * typical shape of {@code @Repeatable} containers like {@code \{@Holder("a"), @Holder("b")\}}.
+   *
+   * <h4>Example:</h4>
+   *
+   * <pre>{@code
+   * AnnotationDto result =
+   *     AnnotationDtoBuilder.create()
+   *         .annotationType("com.example", "Holders")
+   *         .addMemberArrayAnnotations(
+   *             "value",
+   *             a -> a.annotationType("com.example", "Holder").addMemberString("value", "a"),
+   *             a -> a.annotationType("com.example", "Holder").addMemberString("value", "b"))
+   *         .build();
+   * }</pre>
+   *
+   * @param key member name
+   * @param elementConsumers consumers configuring one nested annotation element each
+   * @return current instance of builder
+   */
+  @SafeVarargs
+  public final AnnotationDtoBuilder addMemberArrayAnnotations(
+      String key, Consumer<AnnotationDtoBuilder>... elementConsumers) {
+    List<ValueExpression> elements = new ArrayList<>();
+    for (Consumer<AnnotationDtoBuilder> elementConsumer : elementConsumers) {
+      AnnotationDtoBuilder element = AnnotationDtoBuilder.create();
+      elementConsumer.accept(element);
+      elements.add(new ValueExpression(element.build()));
+    }
+    return member(key, new ValueExpression(elements));
   }
 
   private AnnotationDtoBuilder typedMember(

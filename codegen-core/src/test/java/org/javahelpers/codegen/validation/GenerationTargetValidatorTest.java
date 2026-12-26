@@ -122,6 +122,47 @@ class GenerationTargetValidatorTest {
   }
 
   @Test
+  void nestedArrayInAnnotationMemberFails() {
+    GenerationTargetDto target =
+        target(
+            ClassDeclarationDtoBuilder.create()
+                .name("Target")
+                .annotation(
+                    a ->
+                        a.annotationType("com.example", "Meta")
+                            .member(
+                                "nested",
+                                org.javahelpers.codegen.model.expression.ValueExpression.array(
+                                    org.javahelpers.codegen.model.expression.ValueExpression.array(
+                                        org.javahelpers.codegen.model.expression.ValueExpression
+                                            .string("x")))))
+                .build());
+    var exception =
+        assertThrows(
+            CodeGenerationException.class, () -> GenerationTargetValidator.validate(target));
+    assertTrue(exception.getMessage().contains("Nested array"), exception::getMessage);
+  }
+
+  @Test
+  void flatArrayInAnnotationMemberIsAllowed() {
+    GenerationTargetDto target =
+        target(
+            ClassDeclarationDtoBuilder.create()
+                .name("Target")
+                .annotation(
+                    a ->
+                        a.annotationType("com.example", "Meta")
+                            .addMemberArray(
+                                "names",
+                                org.javahelpers.codegen.model.expression.ValueExpression.string(
+                                    "x"),
+                                org.javahelpers.codegen.model.expression.ValueExpression.string(
+                                    "y")))
+                .build());
+    assertDoesNotThrow(() -> GenerationTargetValidator.validate(target));
+  }
+
+  @Test
   void duplicateMethodSignaturesFail() {
     assertFailsValidationWithMessage(
         "Duplicate method signature",

@@ -297,6 +297,13 @@ public final class RoasterMapper {
       // nested annotations render recursively, including their typed members
       return mapAnnotation(expression.getAnnotation(), collidingSimpleNames);
     }
+    if (expression.getKind() == ValueExpression.Kind.ARRAY) {
+      // arrays render every element through the same value mapping; braces are kept for
+      // empty and single-element arrays since the element type is unknown here
+      return expression.getElements().stream()
+          .map(element -> mapValueExpression(element, collidingSimpleNames, unitImports))
+          .collect(Collectors.joining(", ", "{", "}"));
+    }
     String value =
         expression.getKind() == ValueExpression.Kind.STRING
             ? JavaLiterals.quote(expression.getValue())

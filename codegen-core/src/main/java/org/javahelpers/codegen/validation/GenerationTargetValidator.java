@@ -510,6 +510,27 @@ public final class GenerationTargetValidator {
         addViolation(
             "Duplicate non-repeatable annotation '%s' on %s in %s", name, element, ctx.name());
       }
+      validateAnnotationMembers(annotation, element, ctx);
+    }
+  }
+
+  private void validateAnnotationMembers(
+      AnnotationDto annotation, String element, DeclarationContext ctx) {
+    for (ValueExpression member : annotation.getMembers().values()) {
+      validateMemberValue(member, false, element, ctx);
+    }
+  }
+
+  private void validateMemberValue(
+      ValueExpression member, boolean insideArray, String element, DeclarationContext ctx) {
+    if (member.getKind() == ValueExpression.Kind.ARRAY) {
+      if (insideArray) {
+        addViolation("Nested array in annotation member on %s in %s", element, ctx.name());
+        return;
+      }
+      member.getElements().forEach(e -> validateMemberValue(e, true, element, ctx));
+    } else if (member.getKind() == ValueExpression.Kind.ANNOTATION) {
+      validateAnnotationMembers(member.getAnnotation(), element, ctx);
     }
   }
 

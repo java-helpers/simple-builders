@@ -43,6 +43,7 @@ import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.declaration.*;
+import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDto;
 import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDtoBuilder;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
@@ -250,6 +251,7 @@ class DtoBuilderCopyTest {
         .annotationType(Deprecated.class)
         .member("since", "\"2\"")
         .addMemberClass("type", String.class)
+        .addMemberArray("names", ValueExpression.string("a"), ValueExpression.string("b"))
         .build();
   }
 

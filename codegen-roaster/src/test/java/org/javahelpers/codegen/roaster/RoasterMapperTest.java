@@ -32,6 +32,7 @@ import java.util.List;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
+import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.imports.RegularImport;
 import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.method.CodeTemplateDto;
@@ -261,6 +262,62 @@ class RoasterMapperTest {
         @Meta(text = "a\\"b\\\\c\\n", count = 42, active = true, \
         type = String.class, mode = RetentionPolicy.RUNTIME, raw = {1, 2, 3})""";
     assertEquals(expected, RoasterMapper.mapAnnotation(annotation, new CollidingSimpleNames()));
+  }
+
+  @Test
+  void mapAnnotation_rendersArrayMembersOfAllValueTypes() {
+    AnnotationDto annotation =
+        AnnotationDtoBuilder.create()
+            .annotationType("test.anno", "Meta")
+            .addMemberArray("names", ValueExpression.string("a"), ValueExpression.string("b"))
+            .member(
+                "types",
+                ValueExpression.array(
+                    new ValueExpression("String.class", TypeName.of(String.class)),
+                    new ValueExpression("Integer.class", TypeName.of(Integer.class))))
+            .member(
+                "modes",
+                ValueExpression.array(
+                    new ValueExpression(
+                        "RetentionPolicy.RUNTIME",
+                        TypeName.of(java.lang.annotation.RetentionPolicy.class),
+                        ValueExpression.Kind.ENUM_CONSTANT)))
+            .build();
+
+    assertEquals(
+        """
+        @Meta(names = {"a", "b"}, types = {String.class, Integer.class}, modes = {RetentionPolicy.RUNTIME})""",
+        RoasterMapper.mapAnnotation(annotation, collisions()));
+  }
+
+  @Test
+  void mapAnnotation_rendersSingleElementAndEmptyArraysWithBraces() {
+    AnnotationDto annotation =
+        AnnotationDtoBuilder.create()
+            .annotationType("test.anno", "Meta")
+            .addMemberArray("single", ValueExpression.string("x"))
+            .member("empty", ValueExpression.array())
+            .build();
+
+    assertEquals(
+        """
+        @Meta(single = {"x"}, empty = {})""",
+        RoasterMapper.mapAnnotation(annotation, collisions()));
+  }
+
+  @Test
+  void mapAnnotation_qualifiesArrayElementTypesOnCollision() {
+    AnnotationDto annotation =
+        AnnotationDtoBuilder.create()
+            .annotationType("test.anno", "Holders")
+            .addMemberArrayAnnotations(
+                "value", a -> a.annotationType("test.anno", "Holder").addMemberString("value", "x"))
+            .build();
+
+    assertEquals(
+        """
+        @Holders({@test.anno.Holder("x")})""",
+        RoasterMapper.mapAnnotation(annotation, collisions("Holder")));
   }
 
   @Test

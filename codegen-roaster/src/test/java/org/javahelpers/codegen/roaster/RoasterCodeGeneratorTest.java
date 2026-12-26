@@ -43,6 +43,7 @@ import org.javahelpers.codegen.model.core.GenerationTargetDto;
 import org.javahelpers.codegen.model.declaration.ClassDeclarationDtoBuilder;
 import org.javahelpers.codegen.model.declaration.InterfaceDeclarationDtoBuilder;
 import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
+import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.javadoc.JavadocTagDto;
 import org.javahelpers.codegen.model.method.MethodCodeDto;
 import org.javahelpers.codegen.model.method.MethodCodeDtoBuilder;
@@ -1461,6 +1462,136 @@ class RoasterCodeGeneratorTest {
                     package test.anno;
                     public @interface DeepMeta {
                       Class<?> type();
+                    }
+                    """));
+    assertThat(compilation).succeeded();
+  }
+
+  @Test
+  void rendersArrayValuedMembersWithCollectedImports() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "test",
+            ClassDeclarationDtoBuilder.create()
+                .name("Target")
+                .visibility(AccessModifier.PUBLIC)
+                .annotation(
+                    a ->
+                        a.annotationType("test.anno", "Holders")
+                            .addMemberArrayAnnotations(
+                                "value",
+                                h ->
+                                    h.annotationType("test.anno", "Holder")
+                                        .addMemberString("value", "a"),
+                                h ->
+                                    h.annotationType("test.anno", "Holder")
+                                        .addMemberString("value", "b")))
+                .build());
+
+    assertGeneratedSource(
+        """
+        package test;
+        import test.anno.Holder;
+        import test.anno.Holders;
+        @Holders({@Holder("a"), @Holder("b")})
+        public class Target {
+        }
+        """,
+        classDef);
+  }
+
+  @Test
+  void repeatableHolderOutputCompiles() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "test",
+            ClassDeclarationDtoBuilder.create()
+                .name("Target")
+                .visibility(AccessModifier.PUBLIC)
+                .annotation(
+                    a ->
+                        a.annotationType("test.anno", "Holders")
+                            .addMemberArrayAnnotations(
+                                "value",
+                                h ->
+                                    h.annotationType("test.anno", "Holder")
+                                        .addMemberString("value", "a"),
+                                h ->
+                                    h.annotationType("test.anno", "Holder")
+                                        .addMemberString("value", "b")))
+                .build());
+
+    String source = generate(classDef).generatedSource();
+    Compilation compilation =
+        CodegenTestUtils.createCompiler()
+            .compile(
+                JavaFileObjects.forSourceString("test.Target", source),
+                JavaFileObjects.forSourceString(
+                    "test.anno.Holder",
+                    """
+                    package test.anno;
+                    import java.lang.annotation.Repeatable;
+                    @Repeatable(Holders.class)
+                    public @interface Holder {
+                      String value();
+                    }
+                    """),
+                JavaFileObjects.forSourceString(
+                    "test.anno.Holders",
+                    """
+                    package test.anno;
+                    public @interface Holders {
+                      Holder[] value();
+                    }
+                    """));
+    assertThat(compilation).succeeded();
+  }
+
+  @Test
+  void mixedArrayMemberTypesCompile() throws Exception {
+    GenerationTargetDto classDef =
+        target(
+            "test",
+            ClassDeclarationDtoBuilder.create()
+                .name("Target")
+                .visibility(AccessModifier.PUBLIC)
+                .annotation(
+                    a ->
+                        a.annotationType("test.anno", "Meta")
+                            .addMemberArray(
+                                "names", ValueExpression.string("x"), ValueExpression.string("y"))
+                            .member(
+                                "types",
+                                ValueExpression.array(
+                                    new ValueExpression("String.class", TypeName.of(String.class)),
+                                    new ValueExpression(
+                                        "Integer.class", TypeName.of(Integer.class))))
+                            .member(
+                                "modes",
+                                ValueExpression.array(
+                                    new ValueExpression(
+                                        "RetentionPolicy.RUNTIME",
+                                        TypeName.of(RetentionPolicy.class),
+                                        ValueExpression.Kind.ENUM_CONSTANT),
+                                    new ValueExpression(
+                                        "RetentionPolicy.CLASS",
+                                        TypeName.of(RetentionPolicy.class),
+                                        ValueExpression.Kind.ENUM_CONSTANT))))
+                .build());
+
+    String source = generate(classDef).generatedSource();
+    Compilation compilation =
+        CodegenTestUtils.createCompiler()
+            .compile(
+                JavaFileObjects.forSourceString("test.Target", source),
+                JavaFileObjects.forSourceString(
+                    "test.anno.Meta",
+                    """
+                    package test.anno;
+                    public @interface Meta {
+                      String[] names();
+                      Class<?>[] types();
+                      java.lang.annotation.RetentionPolicy[] modes();
                     }
                     """));
     assertThat(compilation).succeeded();
