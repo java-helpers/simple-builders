@@ -237,9 +237,12 @@ public final class GenerationTargetValidator {
 
   private void registerStaticImport(
       StaticImport staticImport, Map<String, String> memberNameToOwner, Set<String> reported) {
+    if (staticImport.isWildcard()) {
+      return;
+    }
     String memberName = staticImport.getMemberName();
     String owner = staticImport.getType().getRawQualifiedName();
-    if (StringUtils.isBlank(memberName) || StringUtils.isBlank(owner)) {
+    if (StringUtils.isBlank(owner)) {
       return;
     }
     String previous = memberNameToOwner.putIfAbsent(memberName, owner);

@@ -27,6 +27,7 @@ package org.javahelpers.codegen.roaster;
 import static com.google.testing.compile.CompilationSubject.assertThat;
 import static org.javahelpers.codegen.testing.ProcessorAsserts.assertNormalizedEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -93,6 +94,113 @@ class TypeDeclarationGenerationTest {
                     JavaFileObjects.forSourceString(
                         target.getTypeName().getFullQualifiedName(), source)))
         .succeeded();
+  }
+
+  @Test
+  void qualifiesStaticMethodsWhenMemberNamesCollideAcrossOwners() throws Exception {
+    GenerationTargetDto target =
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .method(
+                    m ->
+                        m.methodName("use")
+                            .methodCodeDto(
+                                c ->
+                                    c.codeFormat(
+                                            """
+                                            Object first = $first.of:T();
+                                            Object second = $second.of:T();
+                                            """)
+                                        .codeArgumentStaticMethod(
+                                            "first.of", "alpha.FirstFactory.of")
+                                        .codeArgumentStaticMethod(
+                                            "second.of", "beta.SecondFactory.of")))
+                .build());
+
+    String generated = generate(target);
+
+    // like a colliding type import, the first exact static import in sorted order survives and
+    // keeps binding the simple member name; only the loser is dropped and renders owner-qualified
+    assertTrue(generated.contains("import static alpha.FirstFactory.of;"), generated);
+    assertFalse(generated.contains("import static beta.SecondFactory.of;"), generated);
+    assertFalse(generated.contains("import alpha.FirstFactory;"), generated);
+    assertTrue(generated.contains("import beta.SecondFactory;"), generated);
+    assertTrue(generated.contains("Object first = of();"), generated);
+    assertTrue(generated.contains("Object second = SecondFactory.of();"), generated);
+    assertCompilesAs(
+        "com.example.Dto",
+        generated,
+        """
+        package alpha;
+        public class FirstFactory {
+          public static Object of() {
+            return new Object();
+          }
+        }
+        """,
+        """
+        package beta;
+        public class SecondFactory {
+          public static Object of() {
+            return new Object();
+          }
+        }
+        """);
+  }
+
+  @Test
+  void qualifiesStaticFallbackTypesWhenOwnerTypesCollide() throws Exception {
+    GenerationTargetDto target =
+        target(
+            "com.example",
+            ClassDeclarationDtoBuilder.create()
+                .name("Dto")
+                .field(f -> f.fieldName("text").fieldType(TypeName.parse("alpha.Text")))
+                .method(
+                    m ->
+                        m.methodName("use")
+                            .methodCodeDto(
+                                c ->
+                                    c.codeFormat(
+                                            """
+                                            Object first = $first.of:T();
+                                            Object second = $second.of:T();
+                                            """)
+                                        .codeArgumentStaticMethod("first.of", "alpha.Text.of")
+                                        .codeArgumentStaticMethod("second.of", "beta.Text.of")))
+                .build());
+
+    String generated = generate(target);
+
+    // the surviving exact static import binds the simple member name for the first owner; the
+    // losing owner collides as a type with the first owner's type usage, so it cannot be imported
+    // and renders fully qualified
+    assertTrue(generated.contains("import static alpha.Text.of;"), generated);
+    assertTrue(generated.contains("import alpha.Text;"), generated);
+    assertFalse(generated.contains("import beta.Text;"), generated);
+    assertTrue(generated.contains("Object first = of();"), generated);
+    assertTrue(generated.contains("Object second = beta.Text.of();"), generated);
+    assertCompilesAs(
+        "com.example.Dto",
+        generated,
+        """
+        package alpha;
+        public class Text {
+          public static Object of() {
+            return new Object();
+          }
+        }
+        """,
+        """
+        package beta;
+        public class Text {
+          public static Object of() {
+            return new Object();
+          }
+        }
+        """);
   }
 
   @ParameterizedTest

@@ -32,6 +32,7 @@ import java.util.List;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
+import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.imports.RegularImport;
 import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.method.CodeTemplateDto;
@@ -392,7 +393,7 @@ class RoasterMapperTest {
     assertEquals(
         "create(); reset();",
         RoasterMapper.resolveCodeTemplate(
-            code, collisions(), List.of(new StaticImport(owner, "*"))));
+            code, collisions(), List.of(StaticImport.starImport(owner))));
   }
 
   @Test
@@ -437,6 +438,28 @@ class RoasterMapperTest {
   }
 
   @Test
+  void mapValueExpression_templateUsesExactAndWildcardStaticImports() {
+    TypeName owner = new TypeName("alpha", "Factory");
+    CodeTemplateDto template = new CodeTemplateDto();
+    template.setCodeFormat("$factory.of:T()");
+    template.addStaticMethodArgument(
+        new MethodCodeStaticMethodReference("factory.of", owner, "of"));
+    ValueExpression expression = ValueExpression.template(template);
+
+    assertEquals(
+        "of()",
+        RoasterMapper.mapValueExpression(
+            expression, collisions(), List.of(new StaticImport(owner, "of"))));
+    assertEquals(
+        "of()",
+        RoasterMapper.mapValueExpression(
+            expression, collisions(), List.of(StaticImport.starImport(owner))));
+    assertEquals("Factory.of()", RoasterMapper.mapValueExpression(expression, collisions()));
+    assertEquals(
+        "alpha.Factory.of()", RoasterMapper.mapValueExpression(expression, collisions("Factory")));
+  }
+
+  @Test
   void resolveCodeTemplate_resolvesExplicitDottedStaticMethodLabel() {
     MethodCodeStaticMethodReference reference =
         new MethodCodeStaticMethodReference("Factory.create", "example.Factory.create");
@@ -478,7 +501,7 @@ class RoasterMapperTest {
             collisions(),
             List.of(
                 new RegularImport(TypeName.of(List.class)),
-                new StaticImport(new TypeName("java.util", "Collections"), "*"))));
+                StaticImport.starImport(new TypeName("java.util", "Collections")))));
     assertEquals(
         "List values = Collections.emptyList(); return example.Factory.copy(values, \"result\");",
         RoasterMapper.resolveCodeTemplate(code, collisions("Factory")));

@@ -33,6 +33,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.javahelpers.codegen.logging.ProcessingLogger;
+import org.javahelpers.codegen.logging.SinkProcessingLogger;
 import org.javahelpers.codegen.model.core.ClassFieldDto;
 import org.javahelpers.codegen.model.core.ClassFieldDtoBuilder;
 import org.javahelpers.codegen.model.core.GenerationTargetDto;
@@ -42,6 +44,7 @@ import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
 import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.imports.ImportStatement;
 import org.javahelpers.codegen.model.imports.RegularImport;
+import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDtoBuilder;
 import org.javahelpers.codegen.model.method.CodeTemplateDto;
 import org.javahelpers.codegen.model.method.CodeTemplateDtoBuilder;
@@ -56,13 +59,22 @@ import org.junit.jupiter.api.Test;
 
 /** Unit tests for {@link ImportCollector}: skip rules, generic args and sort order. */
 class ImportCollectorTest {
+
+  private static final ProcessingLogger NOOP_LOGGER =
+      new SinkProcessingLogger(
+          (severity, message) -> {
+            // discarding sink: import-collection tests do not assert on log output
+          },
+          false,
+          null);
+
   /** Shared bounded wildcard used by the traversal tests; unbounded wildcards yield no import. */
   private static final TypeNameWildcard INSTANT_EXTENDS_WILDCARD =
       TypeNameWildcard.extendsBound(Instant.class);
 
   @Test
   void nestedImportsEraseOwnersAndCollectTheirArguments() {
-    ImportCollector collector = new ImportCollector(new TypeName("test", "Target"));
+    ImportCollector collector = new ImportCollector(new TypeName("test", "Target"), NOOP_LOGGER);
     collector.addTypeImports(TypeName.parse("other.Outer<Instant>.Inner<File>.Deep"));
     assertEquals(
         """
@@ -86,7 +98,7 @@ class ImportCollectorTest {
                 new TypeName("other", "Outer"),
                 TypeNameWildcard.superBound(TypeName.of(File.class))),
             "Inner");
-    ImportCollector collector = new ImportCollector(new TypeName("test", "Target"));
+    ImportCollector collector = new ImportCollector(new TypeName("test", "Target"), NOOP_LOGGER);
     collector.addTypeImports(first).addTypeImports(second);
     assertEquals(
         """
@@ -247,7 +259,7 @@ class ImportCollectorTest {
 
   @Test
   void collectsWildcardBoundImportsInsteadOfWildcardTokens() {
-    ImportCollector collector = new ImportCollector(new TypeName("test", "Target"));
+    ImportCollector collector = new ImportCollector(new TypeName("test", "Target"), NOOP_LOGGER);
     collector.addTypeImports(new TypeNameWildcard());
     collector.addTypeImports(TypeNameWildcard.extendsBound(TypeName.of(Instant.class)));
     collector.addTypeImports(
@@ -267,8 +279,15 @@ class ImportCollectorTest {
   }
 
   private static List<String> fqns(GenerationTargetDto classDef) {
-    return ImportCollector.collectAndSortImports(classDef).stream()
+    return ImportCollector.collectAndSortImports(classDef, NOOP_LOGGER).stream()
         .map(ImportStatement::getFullyQualifiedName)
+        .toList();
+  }
+
+  /** Import descriptions prefixed with {@code "static "} for static imports. */
+  private static List<String> importDescriptions(GenerationTargetDto classDef) {
+    return ImportCollector.collectAndSortImports(classDef, NOOP_LOGGER).stream()
+        .map(i -> (i.isStatic() ? "static " : "") + i.getFullyQualifiedName())
         .toList();
   }
 
@@ -332,7 +351,7 @@ class ImportCollectorTest {
 
   @Test
   void selectsLexicographicallyFirstCollisionWinner() {
-    ImportCollector collector = new ImportCollector(new TypeName("test", "Target"));
+    ImportCollector collector = new ImportCollector(new TypeName("test", "Target"), NOOP_LOGGER);
     TypeNameNested nested = new TypeNameNested(new TypeName("other", "Outer"), "Inner");
     collector.addTypeImports(nested);
     collector.addTypeImports(new TypeName("other2", "Inner"));
@@ -345,7 +364,7 @@ class ImportCollectorTest {
   @Test
   void skippedImportsCannotWinCollisions() {
     for (String packageName : List.of("java.lang", "test")) {
-      ImportCollector collector = new ImportCollector(new TypeName("test", "Target"));
+      ImportCollector collector = new ImportCollector(new TypeName("test", "Target"), NOOP_LOGGER);
       TypeName skipped = new TypeName(packageName, "String");
       TypeName imported = new TypeName("z", "String");
       collector.addTypeImports(skipped);
@@ -361,7 +380,7 @@ class ImportCollectorTest {
 
   @Test
   void collisionsWithoutImportsHaveNoWinner() {
-    ImportCollector collector = new ImportCollector(new TypeName("test", "Target"));
+    ImportCollector collector = new ImportCollector(new TypeName("test", "Target"), NOOP_LOGGER);
     TypeName samePackage = new TypeName("test", "String");
     TypeName javaLang = TypeName.of(String.class);
     collector.addTypeImports(samePackage);
@@ -377,11 +396,128 @@ class ImportCollectorTest {
 
   @Test
   void detectsNestedSimpleNameCollisions() {
-    ImportCollector collector = new ImportCollector(new TypeName("test", "Target"));
+    ImportCollector collector = new ImportCollector(new TypeName("test", "Target"), NOOP_LOGGER);
     collector.addTypeImports(new TypeNameNested(new TypeName("com.one", "Outer"), "Inner"));
     collector.addTypeImports(new TypeNameNested(new TypeName("com.two", "Other"), "Inner"));
 
     assertEquals(Set.of("Inner"), collector.getCollidingSimpleNames());
+  }
+
+  @Test
+  void firstExactStaticImportSurvivesMemberCollision() {
+    GenerationTargetDto classDef =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .method(
+                m ->
+                    m.methodName("use")
+                        .methodCodeDto(
+                            c ->
+                                c.codeFormat("$first.of:T(); $second.of:T();")
+                                    .codeArgumentStaticMethod("first.of", "alpha.FirstFactory.of")
+                                    .codeArgumentStaticMethod(
+                                        "second.of", "beta.SecondFactory.of")))
+            .buildTarget();
+
+    // like a colliding type import, the deterministic first exact static import survives and keeps
+    // binding the simple member name; only the loser is dropped and its owner type is imported for
+    // the qualified fallback
+    assertEquals(
+        List.of("static alpha.FirstFactory.of", "beta.SecondFactory"),
+        importDescriptions(classDef),
+        "the first exact static import in sorted order survives, the losing owner type is imported"
+            + " for its qualified fallback");
+  }
+
+  /** Wildcard imports stay effective; the explicit resolution never binds colliding members. */
+  @Test
+  void keepsWildcardImportButResolvesCollidingMembersQualified() {
+    GenerationTargetDto classDef =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .method(
+                m ->
+                    m.methodName("use")
+                        .methodCodeDto(
+                            c ->
+                                c.codeFormat("$first.of:T(); $second.of:T();")
+                                    .codeArgumentStaticMethod("first.of", "alpha.FirstFactory.of")
+                                    .codeArgumentStaticMethod("second.of", "beta.SecondFactory.of")
+                                    .codeBlockImport(
+                                        StaticImport.starImport(
+                                            TypeName.parse("alpha.FirstFactory")))))
+            .buildTarget();
+
+    // the wildcard import remains effective for raw code blocks; rendering no longer infers
+    // unqualified usage from it because the explicit resolution decides per reference
+    assertEquals(
+        List.of(
+            "static alpha.FirstFactory.*", "static alpha.FirstFactory.of", "beta.SecondFactory"),
+        importDescriptions(classDef),
+        "wildcard import stays effective once rendering resolves references explicitly");
+
+    ImportResolution resolution =
+        new ImportCollector(new TypeName("test", "Target"), NOOP_LOGGER)
+            .collectImports(classDef)
+            .generateImportResolution();
+    assertEquals(
+        ImportResolution.StaticMethodRendering.UNQUALIFIED,
+        resolution.resolveStaticMethod(TypeName.parse("alpha.FirstFactory"), "of"),
+        "single wildcard owner is the only possible provider once ambiguous exacts are dropped");
+    assertEquals(
+        ImportResolution.StaticMethodRendering.OWNER_QUALIFIED,
+        resolution.resolveStaticMethod(TypeName.parse("beta.SecondFactory"), "of"),
+        "colliding member renders owner-qualified for the second owner as well");
+  }
+
+  /** A unique exact static import binds the simple name and renders the member unqualified. */
+  @Test
+  void resolvesUniqueExactStaticImportUnqualified() {
+    GenerationTargetDto classDef =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .method(
+                m ->
+                    m.methodName("use")
+                        .methodCodeDto(
+                            c ->
+                                c.codeFormat("$first.of:T();")
+                                    .codeArgumentStaticMethod("first.of", "alpha.FirstFactory.of")))
+            .buildTarget();
+
+    ImportResolution resolution =
+        new ImportCollector(new TypeName("test", "Target"), NOOP_LOGGER)
+            .collectImports(classDef)
+            .generateImportResolution();
+    assertEquals(
+        ImportResolution.StaticMethodRendering.UNQUALIFIED,
+        resolution.resolveStaticMethod(TypeName.parse("alpha.FirstFactory"), "of"),
+        "unique exact static import binds the simple member name");
+  }
+
+  @Test
+  void keepsStaticImportWithoutMemberCollision() {
+    GenerationTargetDto classDef =
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .method(
+                m ->
+                    m.methodName("use")
+                        .methodCodeDto(
+                            c ->
+                                c.codeFormat("$factory.of:T();")
+                                    .codeArgumentStaticMethod("factory.of", "alpha.Factory.of")))
+            .buildTarget();
+
+    // the member is statically imported and the owner type has no import of its own
+    assertEquals(
+        List.of("static alpha.Factory.of"),
+        importDescriptions(classDef),
+        "only the static member import, no owner type import");
   }
 
   @Test
@@ -480,7 +616,7 @@ class ImportCollectorTest {
                                                 .returnType(new TypeName("elements", "Element")))))
             .build();
     List<String> names =
-        ImportCollector.collectAndSortImports(target(declaration)).stream()
+        ImportCollector.collectAndSortImports(target(declaration), NOOP_LOGGER).stream()
             .map(i -> i.getFullyQualifiedName())
             .toList();
     assertTrue(
@@ -497,7 +633,7 @@ class ImportCollectorTest {
         names::toString);
     assertTrue(
         ImportCollector.collectAndSortImports(
-                target(ClassDeclarationDtoBuilder.create().name("Empty").build()))
+                target(ClassDeclarationDtoBuilder.create().name("Empty").build()), NOOP_LOGGER)
             .isEmpty());
   }
 
