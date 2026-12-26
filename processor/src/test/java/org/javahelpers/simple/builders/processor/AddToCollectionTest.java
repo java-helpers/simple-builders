@@ -588,6 +588,118 @@ class AddToCollectionTest {
   }
 
   @Test
+  void addToFormatMethod_generatedForStringListField() {
+    JavaFileObject dto =
+        ProcessorTestUtils.simpleBuilderClass(
+            "test",
+            "PersonDto",
+            """
+                private final String name;
+                private final java.util.List<String> nicknames;
+
+                public PersonDto(String name, java.util.List<String> nicknames) {
+                  this.name = name;
+                  this.nicknames = nicknames;
+                }
+
+                public String getName() {
+                  return name;
+                }
+
+                public java.util.List<String> getNicknames() {
+                  return nicknames;
+                }
+            """);
+
+    Compilation compilation = compile(dto);
+    String generatedCode = loadGeneratedSource(compilation, "PersonDtoBuilder");
+    assertGenerationSucceeded(compilation, "PersonDtoBuilder", generatedCode);
+
+    ProcessorAsserts.assertingResult(
+        generatedCode,
+        contains(
+            """
+            public PersonDtoBuilder addToNicknames(String format, Object... args) {
+              return addToNicknames(String.format(format, args));
+            }
+            """));
+  }
+
+  @Test
+  void addToFormatMethod_generatedForStringArrayField() {
+    JavaFileObject dto =
+        ProcessorTestUtils.simpleBuilderClass(
+            "test",
+            "PersonDto",
+            """
+                private final String name;
+                private final String[] nicknames;
+
+                public PersonDto(String name, String[] nicknames) {
+                  this.name = name;
+                  this.nicknames = nicknames;
+                }
+
+                public String getName() {
+                  return name;
+                }
+
+                public String[] getNicknames() {
+                  return nicknames;
+                }
+            """);
+
+    Compilation compilation = compile(dto);
+    String generatedCode = loadGeneratedSource(compilation, "PersonDtoBuilder");
+    assertGenerationSucceeded(compilation, "PersonDtoBuilder", generatedCode);
+
+    ProcessorAsserts.assertingResult(
+        generatedCode,
+        contains(
+            """
+            public PersonDtoBuilder addToNicknames(String format, Object... args) {
+              return addToNicknames(String.format(format, args));
+            }
+            """),
+        contains(
+            "Adds a single element to <code>nicknames</code>, formatted by String.format(format, args)."));
+  }
+
+  @Test
+  void addToFormatMethod_notGeneratedForNonStringElements() {
+    JavaFileObject dto =
+        ProcessorTestUtils.simpleBuilderClass(
+            "test",
+            "PersonDto",
+            """
+                private final String name;
+                private final java.util.List<Integer> luckyNumbers;
+
+                public PersonDto(String name, java.util.List<Integer> luckyNumbers) {
+                  this.name = name;
+                  this.luckyNumbers = luckyNumbers;
+                }
+
+                public String getName() {
+                  return name;
+                }
+
+                public java.util.List<Integer> getLuckyNumbers() {
+                  return luckyNumbers;
+                }
+            """);
+
+    Compilation compilation = compile(dto);
+    String generatedCode = loadGeneratedSource(compilation, "PersonDtoBuilder");
+    assertGenerationSucceeded(compilation, "PersonDtoBuilder", generatedCode);
+
+    ProcessorAsserts.assertingResult(
+        generatedCode,
+        contains("public PersonDtoBuilder addToLuckyNumbers(Integer element)"),
+        notContains("addToLuckyNumbers(String format"));
+  }
+
+  @Test
   void addToBuilderConsumer_generatedForArrayField() {
     JavaFileObject taskDto =
         ProcessorTestUtils.simpleBuilderClass(

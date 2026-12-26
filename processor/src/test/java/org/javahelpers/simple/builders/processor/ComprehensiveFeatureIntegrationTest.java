@@ -73,7 +73,7 @@ class ComprehensiveFeatureIntegrationTest {
     // This test uses full code comparison to ensure ALL features are generated.
     // When a new feature is added, this expected code MUST be updated or the test will fail.
     // This will catch when new features like addToFieldName are added but not included here.
-    String expectedCode =
+    String expectedCodePart1 =
         """
         package test;
 
@@ -136,11 +136,13 @@ class ComprehensiveFeatureIntegrationTest {
          *     .nicknames("example nicknames", "example nicknames")
          *     .nicknamesUpdate(list -> list.stream().sorted().toList())
          *     .addToNicknames("example nicknames")
+ *     .addToNicknames("Hello %s", "World")
          *     .tags(Set.of("example tags"))
          *     .tags(t -> t.add("example tags"))
          *     .tags("example tags", "example tags")
          *     .tagsUpdate(TreeSet::new)
          *     .addToTags("example tags")
+ *     .addToTags("Hello %s", "World")
          *     .metadata(Map.of("example metadata", AddressDtoBuilder.create().build()))
          *     .metadata(Map.entry("key", AddressDtoBuilder.create().build()))
          *     .metadataUpdate(Map::copyOf)
@@ -160,6 +162,7 @@ class ComprehensiveFeatureIntegrationTest {
          *     .phoneNumbers("example phoneNumbers", "example phoneNumbers")
          *     .phoneNumbersUpdate(list -> new LinkedList<>(list.stream().sorted().toList()))
          *     .addToPhoneNumbers("example phoneNumbers")
+ *     .addToPhoneNumbers("Hello %s", "World")
          *     .build();
          * }</pre>
          */
@@ -813,6 +816,9 @@ class ComprehensiveFeatureIntegrationTest {
             return this;
           }
 
+        """;
+    String expectedCodePart2 =
+        """
           /**
            * Adds a single element to <code>nicknames</code>.
            * <p>
@@ -840,6 +846,29 @@ class ComprehensiveFeatureIntegrationTest {
             newCollection.add(element);
             this.nicknames = changedValue(newCollection);
             return this;
+          }
+
+          /**
+           * Adds a single element to <code>nicknames</code>, formatted by String.format(format, args). See
+           * {@link String#format(String, Object...)} for details.
+           * <p>
+           * Generated from parameter in constructor
+           * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
+           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, AddressDto> metadata,
+           * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
+           *
+           * <h4>Example:</h4>
+           *
+           * <pre>{@code
+           * builder.addToNicknames("Hello %s", "World");
+           * }</pre>
+           *
+           * @param format A format string
+           * @param args Arguments referenced by the format specifiers in the format string.
+           * @return current instance of builder
+           */
+          public PersonDtoBuilder addToNicknames(String format, Object... args) {
+            return addToNicknames(String.format(format, args));
           }
 
           /**
@@ -968,6 +997,29 @@ class ComprehensiveFeatureIntegrationTest {
             newCollection.add(element);
             this.phoneNumbers = changedValue(newCollection);
             return this;
+          }
+
+          /**
+           * Adds a single element to <code>phoneNumbers</code>, formatted by String.format(format, args). See
+           * {@link String#format(String, Object...)} for details.
+           * <p>
+           * Generated from parameter in constructor
+           * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
+           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, AddressDto> metadata,
+           * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
+           *
+           * <h4>Example:</h4>
+           *
+           * <pre>{@code
+           * builder.addToPhoneNumbers("Hello %s", "World");
+           * }</pre>
+           *
+           * @param format A format string
+           * @param args Arguments referenced by the format specifiers in the format string.
+           * @return current instance of builder
+           */
+          public PersonDtoBuilder addToPhoneNumbers(String format, Object... args) {
+            return addToPhoneNumbers(String.format(format, args));
           }
 
           /**
@@ -1255,6 +1307,29 @@ class ComprehensiveFeatureIntegrationTest {
           }
 
           /**
+           * Adds a single element to <code>tags</code>, formatted by String.format(format, args). See
+           * {@link String#format(String, Object...)} for details.
+           * <p>
+           * Generated from parameter in constructor
+           * {@link PersonDto#PersonDto(String, int, Optional, List, Set, Map, AddressDto, List, LinkedList) PersonDto(String
+           * name, int age, Optional<String> email, List<String> nicknames, Set<String> tags, Map<String, AddressDto> metadata,
+           * AddressDto address, List<AddressDto> previousAddresses, LinkedList<String> phoneNumbers)}
+           *
+           * <h4>Example:</h4>
+           *
+           * <pre>{@code
+           * builder.addToTags("Hello %s", "World");
+           * }</pre>
+           *
+           * @param format A format string
+           * @param args Arguments referenced by the format specifiers in the format string.
+           * @return current instance of builder
+           */
+          public PersonDtoBuilder addToTags(String format, Object... args) {
+            return addToTags(String.format(format, args));
+          }
+
+          /**
            * Sets the value for <code>tags</code>.
            * <p>
            * Generated from parameter in constructor
@@ -1491,7 +1566,8 @@ class ComprehensiveFeatureIntegrationTest {
               }
             }
           }
-        }""";
+        }        """;
+    String expectedCode = expectedCodePart1 + expectedCodePart2;
 
     ProcessorAsserts.assertNormalizedEquals(
         expectedCode,

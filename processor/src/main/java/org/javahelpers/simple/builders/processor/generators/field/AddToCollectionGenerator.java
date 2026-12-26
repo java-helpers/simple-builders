@@ -24,14 +24,18 @@
 
 package org.javahelpers.simple.builders.processor.generators.field;
 
+import static org.javahelpers.codegen.analysis.TypeNameAnalyser.isString;
 import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.TRACKED_VALUE_CHANGED_VALUE;
 import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.addExampleChainFragment;
+import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.addExampleChainFragmentTemplate;
 import static org.javahelpers.simple.builders.processor.generators.util.MethodGeneratorUtil.getMethodAccessModifier;
 
 import java.util.ArrayList;
 import java.util.List;
 import org.apache.commons.lang3.StringUtils;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
+import org.javahelpers.codegen.model.method.MethodParameterDto;
+import org.javahelpers.codegen.model.method.MethodParameterDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameList;
@@ -117,32 +121,95 @@ public class AddToCollectionGenerator implements MethodGenerator {
 
     List<BuilderMethodDto> methods = new ArrayList<>();
     TypeName fieldType = field.getFieldType();
+    TypeName elementType = null;
 
     if (fieldType instanceof TypeNameList listType && listType.isParameterized()) {
+      elementType = listType.getElementType();
       BuilderMethodDto addMethod =
           createAddToCollectionMethod(
               field.getOriginalFieldName(),
               field.getFieldNameInBuilder(),
               listType,
-              listType.getElementType(),
+              elementType,
               builderType,
               context);
       methods.add(addMethod);
     } else if (fieldType instanceof TypeNameSet setType && setType.isParameterized()) {
+      elementType = setType.getElementType();
       BuilderMethodDto addMethod =
           createAddToCollectionMethod(
               field.getOriginalFieldName(),
               field.getFieldNameInBuilder(),
               setType,
-              setType.getElementType(),
+              elementType,
               builderType,
               context);
       methods.add(addMethod);
     } else if (fieldType instanceof TypeNameArray arrayType) {
+      elementType = arrayType.getTypeOfArray();
       methods.add(createAddToArrayMethod(field, arrayType, builderType, context));
     }
 
+    if (elementType != null && isString(elementType)) {
+      methods.add(createAddToFormatMethod(field.getOriginalFieldName(), builderType, context));
+    }
+
     return methods;
+  }
+
+  /**
+   * Creates the format-based add helper for String element collections, sets and arrays: {@code
+   * addToX(String format, Object... args)} delegating to the plain element add with {@code
+   * String.format(format, args)}.
+   *
+   * @param originalFieldName the original field name
+   * @param builderType the builder type for the return type
+   * @param context processing context
+   * @return the method DTO for the format-based add helper
+   */
+  private BuilderMethodDto createAddToFormatMethod(
+      String originalFieldName, TypeName builderType, BuilderProcessingContext context) {
+    String methodName = "addTo" + StringUtils.capitalize(originalFieldName);
+    MethodParameterDto formatParam =
+        MethodParameterDtoBuilder.create()
+            .parameterName("format")
+            .parameterTypeName(String.class)
+            .build();
+    MethodParameterDto argsParam =
+        MethodParameterDtoBuilder.create()
+            .parameterName("args")
+            .parameterTypeName(TypeNameArray.of(Object.class))
+            .build();
+
+    BuilderMethodDto methodDto =
+        BuilderMethodDtoBuilder.create()
+            .methodName(methodName)
+            .returnType(builderType)
+            .modifier(getMethodAccessModifier(context))
+            .build();
+    methodDto.addParameter(formatParam);
+    methodDto.addParameter(argsParam);
+    methodDto.setCode(
+        """
+        return $methodName:N(String.format(format, args));
+        """);
+    methodDto.addArgument("methodName", methodName);
+    methodDto.setPriority(BuilderMethodDto.PRIORITY_MEDIUM);
+    methodDto.setJavadoc(
+        JavadocDtoBuilder.create()
+            .description(
+                "Adds a single element to <code>%s</code>, formatted by String.format(format, args).\nSee {@link String#format(String, Object...)} for details.",
+                originalFieldName)
+            .param(formatParam.getParameterName(), "A format string")
+            .param(
+                argsParam.getParameterName(),
+                "Arguments referenced by the format specifiers in the format string.")
+            .returns(BuilderJavadocConstants.RETURN_BUILDER_INSTANCE)
+            .build());
+
+    addExampleChainFragmentTemplate(methodDto, "#{methodName}(\"Hello %s\", \"World\")");
+
+    return methodDto;
   }
 
   private BuilderMethodDto createAddToArrayMethod(
