@@ -3,7 +3,9 @@ package org.javahelpers.simple.builders.example;
 import static org.javahelpers.simple.builders.core.util.TrackedValue.changedValue;
 import static org.javahelpers.simple.builders.core.util.TrackedValue.initialValue;
 import static org.javahelpers.simple.builders.core.util.TrackedValue.unsetValue;
+import java.util.Arrays;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -12,6 +14,7 @@ import java.util.function.UnaryOperator;
 import javax.annotation.processing.Generated;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.javahelpers.simple.builders.core.annotations.BuilderImplementation;
+import org.javahelpers.simple.builders.core.builders.ArrayListBuilder;
 import org.javahelpers.simple.builders.core.builders.HashSetBuilderWithElementBuilders;
 import org.javahelpers.simple.builders.core.interfaces.IBuilderBase;
 import org.javahelpers.simple.builders.core.util.BuilderToStringStyle;
@@ -29,6 +32,11 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  * 
  * <pre>{@code
  * MannschaftDto result = MannschaftDtoBuilder.create()
+ *     .hauptsponsoren(new SponsorDto[]{SponsorDtoBuilder.create().build()})
+ *     .hauptsponsoren(t -> t.add(SponsorDtoBuilder.create().build()))
+ *     .hauptsponsoren(SponsorDtoBuilder.create().build())
+ *     .addToHauptsponsoren(SponsorDtoBuilder.create().build())
+ *     .addToHauptsponsoren(element -> element)
  *     .name("example name")
  *     .name("Hello %s", "World")
  *     .name(() -> "example name")
@@ -47,6 +55,10 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
 @BuilderImplementation(forClass = MannschaftDto.class)
 public final class MannschaftDtoBuilder implements IBuilderBase<MannschaftDto> {
 
+  /**
+   * Tracked value for <code>hauptsponsoren</code>: hauptsponsoren.
+   */
+  private TrackedValue<SponsorDto[]> hauptsponsoren = unsetValue();
   /**
    * Tracked value for <code>name</code>: name.
    */
@@ -68,6 +80,7 @@ public final class MannschaftDtoBuilder implements IBuilderBase<MannschaftDto> {
    * @param instance object instance for initialisiation
    */
   public MannschaftDtoBuilder(MannschaftDto instance) {
+    this.hauptsponsoren = initialValue(instance.getHauptsponsoren());
     this.name = initialValue(instance.getName());
     this.sponsoren = initialValue(instance.getSponsoren());
   }
@@ -85,6 +98,121 @@ public final class MannschaftDtoBuilder implements IBuilderBase<MannschaftDto> {
    */
   public static MannschaftDtoBuilder create() {
     return new MannschaftDtoBuilder();
+  }
+
+  /**
+   * Adds a single element to <code>hauptsponsoren</code>.
+   * <p>
+   * Generated from setter {@link MannschaftDto#setHauptsponsoren(SponsorDto) setHauptsponsoren(SponsorDto
+   * hauptsponsoren)}
+   * 
+   * <h4>Example:</h4>
+   * 
+   * <pre>{@code
+   * builder.addToHauptsponsoren(SponsorDtoBuilder.create().build());
+   * }</pre>
+   * 
+   * @param element the element to add
+   * @return current instance of builder
+   */
+  public MannschaftDtoBuilder addToHauptsponsoren(SponsorDto element) {
+    SponsorDto[] newArray;
+    if (this.hauptsponsoren.isSet()) {
+      newArray = Arrays.copyOf(this.hauptsponsoren.value(), this.hauptsponsoren.value().length + 1);
+    } else {
+      newArray = new SponsorDto[1];
+    }
+    newArray[newArray.length - 1] = element;
+    this.hauptsponsoren = changedValue(newArray);
+    return this;
+  }
+
+  /**
+   * Adds a single element to <code>hauptsponsoren</code>, built by the provided element builder consumer.
+   * <p>
+   * Generated from setter {@link MannschaftDto#setHauptsponsoren(SponsorDto) setHauptsponsoren(SponsorDto
+   * hauptsponsoren)}
+   * 
+   * <h4>Example:</h4>
+   * 
+   * <pre>{@code
+   * builder.addToHauptsponsoren(element -> element);
+   * }</pre>
+   * 
+   * @param elementBuilderConsumer consumer configuring the element builder
+   * @return current instance of builder
+   */
+  public MannschaftDtoBuilder addToHauptsponsoren(Consumer<SponsorDtoBuilder> elementBuilderConsumer) {
+    SponsorDtoBuilder elementBuilder = SponsorDtoBuilder.create();
+    elementBuilderConsumer.accept(elementBuilder);
+    return addToHauptsponsoren(elementBuilder.build());
+  }
+
+  /**
+   * Sets the value for <code>hauptsponsoren</code>.
+   * <p>
+   * Generated from setter {@link MannschaftDto#setHauptsponsoren(SponsorDto) setHauptsponsoren(SponsorDto
+   * hauptsponsoren)}
+   * 
+   * <h4>Example:</h4>
+   * 
+   * <pre>{@code
+   * builder.hauptsponsoren(SponsorDtoBuilder.create().build());
+   * }</pre>
+   * 
+   * @param hauptsponsoren hauptsponsoren
+   * @return current instance of builder
+   */
+  public MannschaftDtoBuilder hauptsponsoren(List<SponsorDto> hauptsponsoren) {
+    this.hauptsponsoren = changedValue(hauptsponsoren.toArray(new SponsorDto[0]));
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>hauptsponsoren</code> using the fluent builder consumer.
+   * <p>
+   * Generated from setter {@link MannschaftDto#setHauptsponsoren(SponsorDto) setHauptsponsoren(SponsorDto
+   * hauptsponsoren)}
+   * 
+   * <h4>Example:</h4>
+   * 
+   * <pre>{@code
+   * builder.hauptsponsoren(t -> t.add(SponsorDtoBuilder.create().build()));
+   * }</pre>
+   * 
+   * @param hauptsponsorenBuilderConsumer consumer for hauptsponsoren
+   * @return current instance of builder
+   */
+  public MannschaftDtoBuilder hauptsponsoren(Consumer<ArrayListBuilder<SponsorDto>> hauptsponsorenBuilderConsumer) {
+    ArrayListBuilder<SponsorDto> builder;
+    if (this.hauptsponsoren.isSet()) {
+      builder = new ArrayListBuilder<SponsorDto>(Arrays.asList(this.hauptsponsoren.value()));
+    } else {
+      builder = new ArrayListBuilder<SponsorDto>(Arrays.asList());
+    }
+    hauptsponsorenBuilderConsumer.accept(builder);
+    this.hauptsponsoren = changedValue(builder.build().toArray(new SponsorDto[0]));
+    return this;
+  }
+
+  /**
+   * Sets the value for <code>hauptsponsoren</code>.
+   * <p>
+   * Generated from setter {@link MannschaftDto#setHauptsponsoren(SponsorDto) setHauptsponsoren(SponsorDto
+   * hauptsponsoren)}
+   * 
+   * <h4>Example:</h4>
+   * 
+   * <pre>{@code
+   * builder.hauptsponsoren(new SponsorDto[]{SponsorDtoBuilder.create().build()});
+   * }</pre>
+   * 
+   * @param hauptsponsoren hauptsponsoren
+   * @return current instance of builder
+   */
+  public MannschaftDtoBuilder hauptsponsoren(SponsorDto... hauptsponsoren) {
+    this.hauptsponsoren = changedValue(hauptsponsoren);
+    return this;
   }
 
   /**
@@ -385,6 +513,7 @@ public final class MannschaftDtoBuilder implements IBuilderBase<MannschaftDto> {
   @Override
   public MannschaftDto build() {
     MannschaftDto result = new MannschaftDto();
+    this.hauptsponsoren.ifSet(result::setHauptsponsoren);
     this.name.ifSet(result::setName);
     this.sponsoren.ifSet(result::setSponsoren);
     return result;
@@ -397,7 +526,8 @@ public final class MannschaftDtoBuilder implements IBuilderBase<MannschaftDto> {
    */
   @Override
   public String toString() {
-    return new ToStringBuilder(this, BuilderToStringStyle.INSTANCE).append("name", this.name)
+    return new ToStringBuilder(this, BuilderToStringStyle.INSTANCE).append("hauptsponsoren", this.hauptsponsoren)
+        .append("name", this.name)
         .append("sponsoren", this.sponsoren)
         .toString();
   }

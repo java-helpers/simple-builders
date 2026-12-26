@@ -274,11 +274,12 @@ class UpdateHelperGeneratorTest {
     // No artificial identity fallback anywhere
     ProcessorAsserts.assertNotContaining(generated, "UnaryOperator.identity()");
 
-    // Arrays and unsupported types get an update method but no example
-    ProcessorAsserts.assertContaining(generated, "namesUpdate(");
-    ProcessorAsserts.assertNotContaining(generated, ".namesUpdate(");
     ProcessorAsserts.assertContaining(generated, "helperUpdate(");
     ProcessorAsserts.assertNotContaining(generated, ".helperUpdate(");
+
+    // Arrays get no update method at all: there is no meaningful in-place transformation of
+    // an array value, replacing it is what the plain setter is for
+    ProcessorAsserts.assertNotContaining(generated, "namesUpdate(");
 
     // Nested builder DTO gets the update method with builder-consumer guidance but no example
     ProcessorAsserts.assertContaining(

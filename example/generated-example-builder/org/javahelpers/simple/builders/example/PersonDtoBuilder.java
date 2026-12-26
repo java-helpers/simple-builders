@@ -47,8 +47,9 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
  *     .nickNamesUpdate(list -> list.stream().sorted().toList())
  *     .addToNickNames("example nickNames")
  *     .nickNames2(new String[]{"example nickNames2"})
- *     .nickNames2(() -> new String[]{"example nickNames2"})
+ *     .nickNames2(t -> t.add("example nickNames2"))
  *     .nickNames2("example nickNames2")
+ *     .addToNickNames2("example nickNames2")
  *     .build();
  * }</pre>
  */
@@ -476,6 +477,32 @@ public final class PersonDtoBuilder implements IBuilderBase<PersonDto> {
   }
 
   /**
+   * Adds a single element to <code>nickNames2</code>.
+   * <p>
+   * Generated from setter {@link PersonDto#setNickNames2(String) setNickNames2(String nickNames2)}
+   * 
+   * <h4>Example:</h4>
+   * 
+   * <pre>{@code
+   * builder.addToNickNames2("example nickNames2");
+   * }</pre>
+   * 
+   * @param element the element to add
+   * @return current instance of builder
+   */
+  public PersonDtoBuilder addToNickNames2(String element) {
+    String[] newArray;
+    if (this.nickNames2.isSet()) {
+      newArray = Arrays.copyOf(this.nickNames2.value(), this.nickNames2.value().length + 1);
+    } else {
+      newArray = new String[1];
+    }
+    newArray[newArray.length - 1] = element;
+    this.nickNames2 = changedValue(newArray);
+    return this;
+  }
+
+  /**
    * Sets the value for <code>nickNames2</code>.
    * <p>
    * Generated from setter {@link PersonDto#setNickNames2(String) setNickNames2(String nickNames2)}
@@ -499,6 +526,12 @@ public final class PersonDtoBuilder implements IBuilderBase<PersonDto> {
    * <p>
    * Generated from setter {@link PersonDto#setNickNames2(String) setNickNames2(String nickNames2)}
    * 
+   * <h4>Example:</h4>
+   * 
+   * <pre>{@code
+   * builder.nickNames2(t -> t.add("example nickNames2"));
+   * }</pre>
+   * 
    * @param nickNames2BuilderConsumer consumer for nickNames2
    * @return current instance of builder
    */
@@ -511,25 +544,6 @@ public final class PersonDtoBuilder implements IBuilderBase<PersonDto> {
     }
     nickNames2BuilderConsumer.accept(builder);
     this.nickNames2 = changedValue(builder.build().toArray(new String[0]));
-    return this;
-  }
-
-  /**
-   * Sets the value for <code>nickNames2</code> by invoking the provided supplier.
-   * <p>
-   * Generated from setter {@link PersonDto#setNickNames2(String) setNickNames2(String nickNames2)}
-   * 
-   * <h4>Example:</h4>
-   * 
-   * <pre>{@code
-   * builder.nickNames2(() -> new String[]{"example nickNames2"});
-   * }</pre>
-   * 
-   * @param nickNames2Supplier supplier for nickNames2
-   * @return current instance of builder
-   */
-  public PersonDtoBuilder nickNames2(Supplier<String[]> nickNames2Supplier) {
-    this.nickNames2 = changedValue(nickNames2Supplier.get());
     return this;
   }
 
@@ -549,26 +563,6 @@ public final class PersonDtoBuilder implements IBuilderBase<PersonDto> {
    */
   public PersonDtoBuilder nickNames2(String... nickNames2) {
     this.nickNames2 = changedValue(nickNames2);
-    return this;
-  }
-
-  /**
-   * Updates the current value of <code>nickNames2</code> in place by applying the given operator, instead of reading it
-   * out, changing it and setting it again. Useful for adjustments relative to the current value, e.g. trimming,
-   * upper-casing, clamping or incrementing, and in combination with the <code>With</code> copy-and-modify flow. The
-   * value must have been set before (directly or via an existing instance).
-   * <p>
-   * Generated from setter {@link PersonDto#setNickNames2(String) setNickNames2(String nickNames2)}
-   * 
-   * @param nickNames2Updater operator applied to the current value; its result becomes the new value
-   * @return current instance of builder
-   * @throws IllegalStateException if <code>nickNames2</code> has not been set yet
-   */
-  public PersonDtoBuilder nickNames2Update(UnaryOperator<String[]> nickNames2Updater) {
-    if (!this.nickNames2.isSet()) {
-      throw new IllegalStateException("Cannot update 'nickNames2' before it is set");
-    }
-    this.nickNames2 = changedValue(nickNames2Updater.apply(this.nickNames2.value()));
     return this;
   }
 

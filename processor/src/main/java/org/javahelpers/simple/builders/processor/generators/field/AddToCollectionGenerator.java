@@ -33,6 +33,7 @@ import java.util.List;
 import org.apache.commons.lang3.StringUtils;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
+import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameList;
 import org.javahelpers.codegen.model.type.TypeNameSet;
 import org.javahelpers.simple.builders.processor.generators.MethodGenerator;
@@ -106,7 +107,8 @@ public class AddToCollectionGenerator implements MethodGenerator {
     TypeName fieldType = field.getFieldType();
 
     return (fieldType instanceof TypeNameList listType && listType.isParameterized())
-        || (fieldType instanceof TypeNameSet setType && setType.isParameterized());
+        || (fieldType instanceof TypeNameSet setType && setType.isParameterized())
+        || fieldType instanceof TypeNameArray;
   }
 
   @Override
@@ -136,9 +138,58 @@ public class AddToCollectionGenerator implements MethodGenerator {
               builderType,
               context);
       methods.add(addMethod);
+    } else if (fieldType instanceof TypeNameArray arrayType) {
+      methods.add(createAddToArrayMethod(field, arrayType, builderType, context));
     }
 
     return methods;
+  }
+
+  private BuilderMethodDto createAddToArrayMethod(
+      BuilderFieldDto field,
+      TypeNameArray arrayType,
+      TypeName builderType,
+      BuilderProcessingContext context) {
+    String originalFieldName = field.getOriginalFieldName();
+    TypeName elementType = arrayType.getTypeOfArray();
+    String methodName = "addTo" + StringUtils.capitalize(originalFieldName);
+    BuilderMethodDto methodDto =
+        BuilderMethodDtoBuilder.create()
+            .methodName(methodName)
+            .returnType(builderType)
+            .parameter(el -> el.parameterName("element").parameterTypeName(elementType))
+            .modifier(getMethodAccessModifier(context))
+            .build();
+    MethodGeneratorUtil.applySafeVarargsIfNeeded(methodDto, elementType);
+
+    methodDto.setCode(
+        """
+        $elementType:T[] newArray;
+        if (this.$fieldName:N.isSet()) {
+          newArray = Arrays.copyOf(this.$fieldName:N.value(), this.$fieldName:N.value().length + 1);
+        } else {
+          newArray = new $elementType:T[1];
+        }
+        newArray[newArray.length - 1] = element;
+        this.$fieldName:N = $TrackedValue.changedValue:T(newArray);
+        return this;
+        """);
+    methodDto.addArgument("elementType", elementType);
+    methodDto.addArgument("fieldName", field.getFieldNameInBuilder());
+    methodDto.addStaticMethodArgument(TRACKED_VALUE_CHANGED_VALUE);
+    methodDto.getMethodCodeDto().addCodeBlockImport(java.util.Arrays.class);
+    methodDto.setPriority(BuilderMethodDto.PRIORITY_MEDIUM);
+
+    methodDto.setJavadoc(
+        JavadocDtoBuilder.create()
+            .description("Adds a single element to <code>%s</code>.", originalFieldName)
+            .param("element", "the element to add")
+            .returns(BuilderJavadocConstants.RETURN_BUILDER_INSTANCE)
+            .build());
+
+    addExampleChainFragment(methodDto, elementType, originalFieldName, context::resolveBuilderType);
+
+    return methodDto;
   }
 
   private BuilderMethodDto createAddToCollectionMethod(

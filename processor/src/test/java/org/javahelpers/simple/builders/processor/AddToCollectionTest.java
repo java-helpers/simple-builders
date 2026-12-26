@@ -23,6 +23,8 @@
  */
 package org.javahelpers.simple.builders.processor;
 
+import static org.javahelpers.codegen.testing.ProcessorAsserts.contains;
+import static org.javahelpers.codegen.testing.ProcessorAsserts.notContains;
 import static org.javahelpers.simple.builders.processor.testing.BuilderAsserts.assertGenerationSucceeded;
 import static org.javahelpers.simple.builders.processor.testing.ProcessorTestUtils.compile;
 import static org.javahelpers.simple.builders.processor.testing.ProcessorTestUtils.loadGeneratedSource;
@@ -535,5 +537,124 @@ class AddToCollectionTest {
 
     // Verify no setter prefix is inserted into the fixed addTo prefix
     ProcessorAsserts.assertNotContaining(generatedCode, "addToWithNicknames", "addTowithNicknames");
+  }
+
+  @Test
+  void addToMethod_generatedForArrayField() {
+    JavaFileObject dto =
+        ProcessorTestUtils.simpleBuilderClass(
+            "test",
+            "PersonDto",
+            """
+                private final String name;
+                private final String[] nicknames;
+
+                public PersonDto(String name, String[] nicknames) {
+                  this.name = name;
+                  this.nicknames = nicknames;
+                }
+
+                public String getName() {
+                  return name;
+                }
+
+                public String[] getNicknames() {
+                  return nicknames;
+                }
+            """);
+
+    Compilation compilation = compile(dto);
+    String generatedCode = loadGeneratedSource(compilation, "PersonDtoBuilder");
+    assertGenerationSucceeded(compilation, "PersonDtoBuilder", generatedCode);
+
+    ProcessorAsserts.assertingResult(
+        generatedCode,
+        contains(
+            """
+            public PersonDtoBuilder addToNicknames(String element) {
+              String[] newArray;
+              if (this.nicknames.isSet()) {
+                newArray = Arrays.copyOf(this.nicknames.value(), this.nicknames.value().length + 1);
+              } else {
+                newArray = new String[1];
+              }
+              newArray[newArray.length - 1] = element;
+              this.nicknames = changedValue(newArray);
+              return this;
+            }
+            """),
+        contains("Adds a single element to <code>nicknames</code>."),
+        notContains("Supplier<String[]>"));
+  }
+
+  @Test
+  void addToBuilderConsumer_generatedForArrayField() {
+    JavaFileObject taskDto =
+        ProcessorTestUtils.simpleBuilderClass(
+            "test",
+            "TaskDto",
+            """
+                private final String title;
+
+                public TaskDto(String title) {
+                  this.title = title;
+                }
+
+                public String getTitle() {
+                  return title;
+                }
+            """);
+    JavaFileObject dto =
+        ProcessorTestUtils.simpleBuilderClass(
+            "test",
+            "ProjectDto",
+            """
+                private final String name;
+                private final TaskDto[] tasks;
+
+                public ProjectDto(String name, TaskDto[] tasks) {
+                  this.name = name;
+                  this.tasks = tasks;
+                }
+
+                public String getName() {
+                  return name;
+                }
+
+                public TaskDto[] getTasks() {
+                  return tasks;
+                }
+            """);
+
+    Compilation compilation = compile(taskDto, dto);
+    String generatedCode = loadGeneratedSource(compilation, "ProjectDtoBuilder");
+    assertGenerationSucceeded(compilation, "ProjectDtoBuilder", generatedCode);
+
+    ProcessorAsserts.assertingResult(
+        generatedCode,
+        contains(
+            """
+            public ProjectDtoBuilder addToTasks(TaskDto element) {
+              TaskDto[] newArray;
+              if (this.tasks.isSet()) {
+                newArray = Arrays.copyOf(this.tasks.value(), this.tasks.value().length + 1);
+              } else {
+                newArray = new TaskDto[1];
+              }
+              newArray[newArray.length - 1] = element;
+              this.tasks = changedValue(newArray);
+              return this;
+            }
+            """),
+        contains(
+            """
+            public ProjectDtoBuilder addToTasks(Consumer<TaskDtoBuilder> elementBuilderConsumer) {
+              TaskDtoBuilder elementBuilder = TaskDtoBuilder.create();
+              elementBuilderConsumer.accept(elementBuilder);
+              return addToTasks(elementBuilder.build());
+            }
+            """),
+        contains(
+            "Adds a single element to <code>tasks</code>, built by the provided element builder consumer."));
   }
 }

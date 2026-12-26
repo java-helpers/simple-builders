@@ -41,6 +41,7 @@ import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.method.MethodParameterDto;
 import org.javahelpers.codegen.model.method.MethodParameterDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
+import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
 import org.javahelpers.codegen.model.type.TypeNameList;
 import org.javahelpers.codegen.model.type.TypeNameMap;
@@ -105,7 +106,8 @@ public class SupplierMethodGenerator implements MethodGenerator {
     TypeName fieldType = field.getFieldType();
     if (fieldType instanceof TypeNameList
         || fieldType instanceof TypeNameSet
-        || fieldType instanceof TypeNameMap) {
+        || fieldType instanceof TypeNameMap
+        || fieldType instanceof TypeNameArray) {
       return false;
     }
     return context.getConfiguration().shouldGenerateFieldSupplier();
