@@ -80,7 +80,9 @@ import org.javahelpers.simple.builders.processor.processing.BuilderProcessingCon
  */
 public class ArrayBuilderConsumerGenerator implements MethodGenerator {
 
-  private static final int PRIORITY = 25;
+  // In the consumer cluster (50-55) so the consumer fragment precedes update and add-helpers in
+  // the class-level example chain, consistent with the list/set/map consumer generators.
+  private static final int PRIORITY = 50;
 
   @Override
   public int getPriority() {
@@ -180,6 +182,12 @@ public class ArrayBuilderConsumerGenerator implements MethodGenerator {
             .param(parameter.getParameterName(), "consumer for %s", fieldName)
             .returns(BuilderJavadocConstants.RETURN_BUILDER_INSTANCE)
             .build());
+    addExampleChainFragmentTemplate(
+        methodDto,
+        "#{methodName}(t -> t.add(#{exampleValue}))",
+        elementType,
+        fieldName,
+        context::resolveBuilderType);
     return methodDto;
   }
 }

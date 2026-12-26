@@ -34,6 +34,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.javahelpers.codegen.analysis.JavaLangAnalyser;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
+import org.javahelpers.codegen.model.type.TypeNameArray;
 import org.javahelpers.codegen.model.type.TypeNameGeneric;
 import org.javahelpers.codegen.model.type.TypeNameList;
 import org.javahelpers.codegen.model.type.TypeNameSet;
@@ -91,7 +92,8 @@ public class AddByBuilderToCollectionGenerator implements MethodGenerator {
     TypeName fieldType = field.getFieldType();
 
     return (fieldType instanceof TypeNameList listType && listType.isParameterized())
-        || (fieldType instanceof TypeNameSet setType && setType.isParameterized());
+        || (fieldType instanceof TypeNameSet setType && setType.isParameterized())
+        || fieldType instanceof TypeNameArray;
   }
 
   @Override
@@ -103,6 +105,8 @@ public class AddByBuilderToCollectionGenerator implements MethodGenerator {
       elementType = listType.getElementType();
     } else if (fieldType instanceof TypeNameSet setType && setType.isParameterized()) {
       elementType = setType.getElementType();
+    } else if (fieldType instanceof TypeNameArray arrayType) {
+      elementType = arrayType.getTypeOfArray();
     }
     if (elementType == null) {
       return List.of();

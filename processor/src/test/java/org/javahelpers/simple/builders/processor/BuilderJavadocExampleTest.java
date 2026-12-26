@@ -107,6 +107,7 @@ class BuilderJavadocExampleTest {
         *     .tags("example tags", "example tags")
         *     .tagsUpdate(list -> list.stream().sorted().toList())
         *     .addToTags("example tags")
+        *     .addToTags("Hello %s", "World")
         *     .title("example title")
         *     .title("Hello %s", "World")
         *     .title(() -> "example title")

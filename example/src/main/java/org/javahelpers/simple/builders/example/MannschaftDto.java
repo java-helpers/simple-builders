@@ -26,7 +26,6 @@ package org.javahelpers.simple.builders.example;
 
 import java.util.Set;
 import java.util.function.Supplier;
-
 import org.javahelpers.simple.builders.core.annotations.IgnoreInBuilder;
 import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
 
@@ -34,6 +33,7 @@ import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
 public class MannschaftDto {
   private String name;
   private Set<SponsorDto> sponsoren;
+  private SponsorDto[] hauptsponsoren;
 
   public String getName() {
     return name;
@@ -54,5 +54,13 @@ public class MannschaftDto {
 
   public void setSponsoren(Set<SponsorDto> sponsoren) {
     this.sponsoren = sponsoren;
+  }
+
+  public SponsorDto[] getHauptsponsoren() {
+    return hauptsponsoren;
+  }
+
+  public void setHauptsponsoren(SponsorDto[] hauptsponsoren) {
+    this.hauptsponsoren = hauptsponsoren;
   }
 }
