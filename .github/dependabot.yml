@@ -20,6 +20,7 @@ updates:
       - "/"
       - "/core"
       - "/codegen-core"
+      - "/codegen-testing"
       - "/codegen-roaster"
       - "/simple-processor"
       - "/processor"

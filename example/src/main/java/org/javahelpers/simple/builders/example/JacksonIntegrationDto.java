@@ -33,20 +33,20 @@ import org.javahelpers.simple.builders.core.enums.OptionState;
             generateJacksonModule = OptionState.ENABLED,
             usingJacksonDeserializerAnnotation = OptionState.ENABLED))
 public class JacksonIntegrationDto {
-    private final String name;
-    private final int age;
+  private final String name;
+  private final int age;
 
-    // Protected constructor - Jackson can't access this, but the builder can
-    protected JacksonIntegrationDto(String name, int age) {
-        this.name = name;
-        this.age = age;
-    }
+  // Protected constructor - Jackson can't access this, but the builder can
+  protected JacksonIntegrationDto(String name, int age) {
+    this.name = name;
+    this.age = age;
+  }
 
-    public String name() {
-        return name;
-    }
+  public String name() {
+    return name;
+  }
 
-    public int age() {
-        return age;
-    }
+  public int age() {
+    return age;
+  }
 }

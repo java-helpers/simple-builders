@@ -53,10 +53,8 @@ class MapStructIntegrationTest {
 
   @Test
   void shouldMapPersonDtoUsingGeneratedBuilder() {
-    PersonDto source = PersonDtoBuilder.create()
-        .name("Alice")
-        .birthdate(LocalDate.of(1990, 1, 1))
-        .build();
+    PersonDto source =
+        PersonDtoBuilder.create().name("Alice").birthdate(LocalDate.of(1990, 1, 1)).build();
 
     PersonDto copy = Mappers.getMapper(PersonDtoMapper.class).copy(source);
 

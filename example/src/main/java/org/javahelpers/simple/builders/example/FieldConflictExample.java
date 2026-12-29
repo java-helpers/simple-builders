@@ -26,43 +26,47 @@ package org.javahelpers.simple.builders.example;
 
 /**
  * Example DTO demonstrating field conflict resolution in Simple Builders.
- * 
- * <p>This class intentionally creates a field conflict scenario by having two setters
- * with the same name but different parameter types. This is a common user error that
- * Simple Builders handles gracefully by renaming conflicting fields in the generated
- * builder.</p>
- * 
+ *
+ * <p>This class intentionally creates a field conflict scenario by having two setters with the same
+ * name but different parameter types. This is a common user error that Simple Builders handles
+ * gracefully by renaming conflicting fields in the generated builder.
+ *
  * <h2>Conflict Scenario</h2>
+ *
  * <ul>
- *   <li>Both setters are named {@code setName} but accept different types</li>
- *   <li>One accepts {@code String} for the {@code firstName} field</li>
- *   <li>One accepts {@code Optional<String>} for the {@code lastName} field</li>
+ *   <li>Both setters are named {@code setName} but accept different types
+ *   <li>One accepts {@code String} for the {@code firstName} field
+ *   <li>One accepts {@code Optional<String>} for the {@code lastName} field
  * </ul>
- * 
+ *
  * <h2>Expected Behavior</h2>
- * <p>When debug logging is enabled ({@code -Dsimplebuilder.verbose=true}), you will see
- * warning messages showing how Simple Builders resolves this conflict:</p>
+ *
+ * <p>When debug logging is enabled ({@code -Dsimplebuilder.verbose=true}), you will see warning
+ * messages showing how Simple Builders resolves this conflict:
+ *
  * <ul>
- *   <li>The second field gets renamed from {@code name} to {@code nameOptional}</li>
- *   <li>Method conflicts are resolved by priority</li>
- *   <li>Compilation succeeds with warnings instead of errors</li>
+ *   <li>The second field gets renamed from {@code name} to {@code nameOptional}
+ *   <li>Method conflicts are resolved by priority
+ *   <li>Compilation succeeds with warnings instead of errors
  * </ul>
- * 
+ *
  * <h2>How to Fix the Conflict</h2>
- * <p>The proper solution is to give the setters different names:</p>
+ *
+ * <p>The proper solution is to give the setters different names:
+ *
  * <pre>{@code
  * public void setFirstName(String name) {
  *     this.firstName = name;
  * }
- * 
+ *
  * public void setLastName(Optional<String> name) {
  *     this.lastName = name;
  * }
  * }</pre>
- * 
- * <p>Alternatively, use {@code @IgnoreInBuilder} on one of the setters if the conflict
- * is intentional.</p>
- * 
+ *
+ * <p>Alternatively, use {@code @IgnoreInBuilder} on one of the setters if the conflict is
+ * intentional.
+ *
  * @see org.javahelpers.simple.builders.core.annotations.IgnoreInBuilder
  */
 // @SimpleBuilder - needs to be reactivated after having #132 checked

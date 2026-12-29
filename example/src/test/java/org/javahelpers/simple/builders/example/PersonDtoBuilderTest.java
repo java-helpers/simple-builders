@@ -49,7 +49,10 @@ class PersonDtoBuilderTest {
                         .sponsoren(
                             sb -> sb.add(SponsorDtoBuilder.create().name("TestSponsor").build())))
             .name(this::nameSupplier)
-            .mannschaft(mb -> mb.sponsoren(sb -> sb.add(SponsorDtoBuilder.create().name("TestSponsor2").build())))
+            .mannschaft(
+                mb ->
+                    mb.sponsoren(
+                        sb -> sb.add(SponsorDtoBuilder.create().name("TestSponsor2").build())))
             .build();
     assertNotNull(personDto);
     assertNotNull(personDto.getBirthdate());
@@ -89,9 +92,7 @@ class PersonDtoBuilderTest {
                 () -> isPremiumUser,
                 builder -> builder.birthdate(LocalDate.of(1990, 1, 1)),
                 builder -> builder.birthdate(LocalDate.of(2000, 1, 1)))
-            .conditional(
-                () -> hasNickname,
-                builder -> builder.nickNames(List.of("JJ")))
+            .conditional(() -> hasNickname, builder -> builder.nickNames(List.of("JJ")))
             .build();
 
     assertNotNull(person);
@@ -102,10 +103,7 @@ class PersonDtoBuilderTest {
   @Test
   void testVarArgsHelpers() {
     PersonDto person =
-        PersonDtoBuilder.create()
-            .name("Alice")
-            .nickNames("Ally", "Al", "Liz")
-            .build();
+        PersonDtoBuilder.create().name("Alice").nickNames("Ally", "Al", "Liz").build();
 
     assertNotNull(person);
     assertEquals("Alice", person.getName());
@@ -147,10 +145,7 @@ class PersonDtoBuilderTest {
             .mannschaft(
                 team ->
                     team.name("Champions")
-                        .sponsoren(
-                            sponsors ->
-                                sponsors.add(
-                                    sponsor -> sponsor.name("MegaCorp"))))
+                        .sponsoren(sponsors -> sponsors.add(sponsor -> sponsor.name("MegaCorp"))))
             .build();
 
     assertNotNull(person);
@@ -173,14 +168,12 @@ class PersonDtoBuilderTest {
             .conditional(
                 () -> addExtraInfo,
                 builder ->
-                    builder
-                        .mannschaft(
-                            team ->
-                                team.name("Elite Squad")
-                                    .sponsoren(
-                                        sponsors ->
-                                            sponsors.add(
-                                                sponsor -> sponsor.name("GlobalTech")))))
+                    builder.mannschaft(
+                        team ->
+                            team.name("Elite Squad")
+                                .sponsoren(
+                                    sponsors ->
+                                        sponsors.add(sponsor -> sponsor.name("GlobalTech")))))
             .build();
 
     assertNotNull(person);
@@ -204,7 +197,11 @@ class PersonDtoBuilderTest {
     assertEquals(List.of("First", "Second"), sponsorNames(fromVarargs));
 
     MannschaftDto fromAdd =
-        MannschaftDtoBuilder.create().addToSponsoren(first).addToSponsoren(second).addToSponsoren(first).build();
+        MannschaftDtoBuilder.create()
+            .addToSponsoren(first)
+            .addToSponsoren(second)
+            .addToSponsoren(first)
+            .build();
     assertEquals(List.of("First", "Second"), sponsorNames(fromAdd));
 
     MannschaftDto fromConsumer =
@@ -231,7 +228,12 @@ class PersonDtoBuilderTest {
     SponsorDto first = sponsor("First");
 
     assertNullOrder(MannschaftDtoBuilder.create().sponsoren(first, null, first).build());
-    assertNullOrder(MannschaftDtoBuilder.create().addToSponsoren(first).addToSponsoren((SponsorDto) null).addToSponsoren(first).build());
+    assertNullOrder(
+        MannschaftDtoBuilder.create()
+            .addToSponsoren(first)
+            .addToSponsoren((SponsorDto) null)
+            .addToSponsoren(first)
+            .build());
     assertNullOrder(
         MannschaftDtoBuilder.create()
             .sponsoren(s -> s.add(first).add((SponsorDto) null).add(first))
@@ -253,5 +255,6 @@ class PersonDtoBuilderTest {
     assertNull(elements.get(1));
   }
 
-  private static class WithMannschaftDto extends MannschaftDto implements MannschaftDtoBuilder.With {}
+  private static class WithMannschaftDto extends MannschaftDto
+      implements MannschaftDtoBuilder.With {}
 }

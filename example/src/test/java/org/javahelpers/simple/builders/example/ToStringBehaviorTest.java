@@ -69,8 +69,7 @@ class ToStringBehaviorTest {
 
   @Test
   void toString_partiallySetFieldsOnlyShowsSet() {
-    BookDtoBuilder builder =
-        BookDtoBuilder.create().title("Partial Book").pages(250);
+    BookDtoBuilder builder = BookDtoBuilder.create().title("Partial Book").pages(250);
 
     String result = builder.toString();
 
@@ -109,8 +108,10 @@ class ToStringBehaviorTest {
 
     String result = builder.toString();
 
-    assertTrue(result.contains("title=Instance Book"), "Should show title from instance: " + result);
-    assertTrue(result.contains("author=Bob Johnson"), "Should show author from instance: " + result);
+    assertTrue(
+        result.contains("title=Instance Book"), "Should show title from instance: " + result);
+    assertTrue(
+        result.contains("author=Bob Johnson"), "Should show author from instance: " + result);
     assertTrue(result.contains("isbn=978-9876543210"), "Should show isbn from instance: " + result);
     assertTrue(result.contains("pages=400"), "Should show pages from instance: " + result);
   }
@@ -118,10 +119,7 @@ class ToStringBehaviorTest {
   @Test
   void toString_modifiedBuilderShowsUpdatedValues() {
     BookDtoBuilder builder =
-        BookDtoBuilder.create()
-            .title("Original Title")
-            .author("Original Author")
-            .pages(200);
+        BookDtoBuilder.create().title("Original Title").author("Original Author").pages(200);
 
     builder.title("Updated Title");
 

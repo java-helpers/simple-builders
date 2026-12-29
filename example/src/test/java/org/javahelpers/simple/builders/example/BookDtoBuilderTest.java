@@ -44,7 +44,7 @@ class BookDtoBuilderTest {
   void testElementaryBuilderWithAllPropertyTypes() {
     LocalDate publishDate = LocalDate.of(2008, 8, 1);
     LocalDateTime lastUpdated = LocalDateTime.of(2024, 12, 20, 10, 30);
-    
+
     BookDto book =
         BookDtoBuilder.create()
             .title("Clean Code")
@@ -107,15 +107,11 @@ class BookDtoBuilderTest {
     assertEquals(0, book.getPages());
     assertEquals(0.0, book.getPrice());
   }
-  
+
   @Test
   void testSetterOnlyBuilder() {
     BookDto book =
-        BookDtoBuilder.create()
-            .title("Design Patterns")
-            .author("Gang of Four")
-            .pages(395)
-            .build();
+        BookDtoBuilder.create().title("Design Patterns").author("Gang of Four").pages(395).build();
 
     assertNotNull(book);
     assertEquals("Design Patterns", book.getTitle());

@@ -31,8 +31,8 @@ import org.javahelpers.simple.builders.example.library.LibraryHelperDto;
 /**
  * Demonstrates generation-scope, usage-scope, and out-of-scope builder decisions.
  *
- * <p>{@link TrustedHelperDto} gets a builder consumer, while {@link LibraryHelperDto} and
- * {@link SponsorDto} get plain setters because their builders are unavailable or out of scope.
+ * <p>{@link TrustedHelperDto} gets a builder consumer, while {@link LibraryHelperDto} and {@link
+ * SponsorDto} get plain setters because their builders are unavailable or out of scope.
  */
 @SimpleBuilder(
     options =

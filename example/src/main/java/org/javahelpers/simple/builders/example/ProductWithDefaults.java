@@ -60,5 +60,4 @@ public record ProductWithDefaults(
     String name,
     double price,
     @Default("GENERAL") String category,
-    @Default("true") boolean active
-) {}
+    @Default("true") boolean active) {}

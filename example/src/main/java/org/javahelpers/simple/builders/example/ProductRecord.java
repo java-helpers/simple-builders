@@ -28,41 +28,38 @@ import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
 
 /**
  * Example showing how Records work with Simple Builders and the With interface.
- * 
- * <p>Records are immutable and final. The builder pattern works great with Records
- * for creating new instances. The With interface is also generated, allowing fluent
- * modification methods.
- * 
- * <p>Since annotation processors cannot modify Records to add 'implements' clauses,
- * you need to manually add {@code implements ProductRecordBuilder.With} to your Record
- * declaration to use the fluent with() methods.
- * 
+ *
+ * <p>Records are immutable and final. The builder pattern works great with Records for creating new
+ * instances. The With interface is also generated, allowing fluent modification methods.
+ *
+ * <p>Since annotation processors cannot modify Records to add 'implements' clauses, you need to
+ * manually add {@code implements ProductRecordBuilder.With} to your Record declaration to use the
+ * fluent with() methods.
+ *
  * <p>Example usage with the With interface:
+ *
  * <pre>{@code
  * ProductRecord product = ProductRecordBuilder.create()
  *     .name("Laptop")
  *     .price(1500.0)
  *     .category("Electronics")
  *     .build();
- * 
+ *
  * // Create modified copy using with()
  * ProductRecord discounted = product.with(b -> b.price(1200.0));
  * }</pre>
  */
 @SimpleBuilder
-public record ProductRecord(
-    String name,
-    double price,
-    String category
-) implements ProductRecordBuilder.With {
-    
-    /**
-     * Custom method showing fluent modification using the With interface.
-     * Since Records are immutable, the with() methods create new instances.
-     */
-    public ProductRecord withDiscountedPrice(double discountPercentage) {
-        double discountedPrice = price * (1 - discountPercentage / 100);
-        // Use the with() method from the With interface for fluent modification
-        return with(builder -> builder.price(discountedPrice));
-    }
+public record ProductRecord(String name, double price, String category)
+    implements ProductRecordBuilder.With {
+
+  /**
+   * Custom method showing fluent modification using the With interface. Since Records are
+   * immutable, the with() methods create new instances.
+   */
+  public ProductRecord withDiscountedPrice(double discountPercentage) {
+    double discountedPrice = price * (1 - discountPercentage / 100);
+    // Use the with() method from the With interface for fluent modification
+    return with(builder -> builder.price(discountedPrice));
+  }
 }

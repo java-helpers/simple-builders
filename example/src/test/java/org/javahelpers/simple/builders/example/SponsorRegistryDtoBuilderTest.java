@@ -65,9 +65,7 @@ class SponsorRegistryDtoBuilderTest {
   @Test
   void addToSponsorsPassesNullsToBackingMap() {
     SponsorRegistryDto registry =
-        SponsorRegistryDtoBuilder.create()
-            .addToSponsors(null, (SponsorDto) null)
-            .build();
+        SponsorRegistryDtoBuilder.create().addToSponsors(null, (SponsorDto) null).build();
 
     assertTrue(registry.getSponsors().containsKey(null));
     assertNull(registry.getSponsors().get(null));

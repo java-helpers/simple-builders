@@ -31,13 +31,14 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Tests demonstrating how Records work with Simple Builders and the With interface.
- * 
+ *
  * <p>This showcases:
+ *
  * <ul>
- * <li>Builder pattern for Records</li>
- * <li>With interface for fluent modifications</li>
- * <li>Immutability guarantees of Records</li>
- * <li>Using Class.cast() for type-safe runtime casts</li>
+ *   <li>Builder pattern for Records
+ *   <li>With interface for fluent modifications
+ *   <li>Immutability guarantees of Records
+ *   <li>Using Class.cast() for type-safe runtime casts
  * </ul>
  */
 class ProductRecordTest {
@@ -45,11 +46,12 @@ class ProductRecordTest {
   @Test
   void testBuilder_createsRecordSuccessfully() {
     // Create a product using the builder
-    ProductRecord laptop = ProductRecordBuilder.create()
-        .name("Gaming Laptop")
-        .price(1500.00)
-        .category("Electronics")
-        .build();
+    ProductRecord laptop =
+        ProductRecordBuilder.create()
+            .name("Gaming Laptop")
+            .price(1500.00)
+            .category("Electronics")
+            .build();
 
     assertNotNull(laptop);
     assertEquals("Gaming Laptop", laptop.name());
@@ -60,11 +62,12 @@ class ProductRecordTest {
   @Test
   void testBuilder_copiesFromRecordInstance() {
     // Given: an existing Record instance
-    ProductRecord original = ProductRecordBuilder.create()
-        .name("Gaming Laptop")
-        .price(1500.00)
-        .category("Electronics")
-        .build();
+    ProductRecord original =
+        ProductRecordBuilder.create()
+            .name("Gaming Laptop")
+            .price(1500.00)
+            .category("Electronics")
+            .build();
 
     // When: creating a builder from the Record instance using copy constructor
     ProductRecordBuilder builder = new ProductRecordBuilder(original);
@@ -80,23 +83,22 @@ class ProductRecordTest {
   @Test
   void testWithInterface_createsModifiedCopy() {
     // Given: an original product
-    ProductRecord laptop = ProductRecordBuilder.create()
-        .name("Gaming Laptop")
-        .price(1500.00)
-        .category("Electronics")
-        .build();
+    ProductRecord laptop =
+        ProductRecordBuilder.create()
+            .name("Gaming Laptop")
+            .price(1500.00)
+            .category("Electronics")
+            .build();
 
     // When: using the With interface to create a modified copy
-    ProductRecord discountedLaptop = laptop.with(builder -> 
-        builder.price(1200.00)
-    );
+    ProductRecord discountedLaptop = laptop.with(builder -> builder.price(1200.00));
 
     // Then: a new instance is created with modified values
     assertNotNull(discountedLaptop);
     assertEquals("Gaming Laptop", discountedLaptop.name());
     assertEquals(1200.00, discountedLaptop.price());
     assertEquals("Electronics", discountedLaptop.category());
-    
+
     // And: the original is unchanged (immutability)
     assertEquals(1500.00, laptop.price());
   }
@@ -104,26 +106,24 @@ class ProductRecordTest {
   @Test
   void testWithInterface_multipleModifications() {
     // Given: an original product
-    ProductRecord laptop = ProductRecordBuilder.create()
-        .name("Gaming Laptop")
-        .price(1500.00)
-        .category("Electronics")
-        .build();
+    ProductRecord laptop =
+        ProductRecordBuilder.create()
+            .name("Gaming Laptop")
+            .price(1500.00)
+            .category("Electronics")
+            .build();
 
     // When: applying multiple modifications using with()
-    ProductRecord rebranded = laptop.with(builder -> 
-        builder
-            .name("Professional Laptop")
-            .category("Business")
-            .price(1800.00)
-    );
+    ProductRecord rebranded =
+        laptop.with(
+            builder -> builder.name("Professional Laptop").category("Business").price(1800.00));
 
     // Then: all modifications are applied
     assertNotNull(rebranded);
     assertEquals("Professional Laptop", rebranded.name());
     assertEquals(1800.00, rebranded.price());
     assertEquals("Business", rebranded.category());
-    
+
     // And: the original is unchanged
     assertEquals("Gaming Laptop", laptop.name());
     assertEquals(1500.00, laptop.price());
@@ -133,17 +133,16 @@ class ProductRecordTest {
   @Test
   void testWithInterface_returnsBuilder() {
     // Given: an original product
-    ProductRecord laptop = ProductRecordBuilder.create()
-        .name("Gaming Laptop")
-        .price(1500.00)
-        .category("Electronics")
-        .build();
+    ProductRecord laptop =
+        ProductRecordBuilder.create()
+            .name("Gaming Laptop")
+            .price(1500.00)
+            .category("Electronics")
+            .build();
 
     // When: getting a builder from the existing instance
     ProductRecordBuilder builder = laptop.with();
-    ProductRecord modified = builder
-        .price(1400.00)
-        .build();
+    ProductRecord modified = builder.price(1400.00).build();
 
     // Then: the builder is initialized from the original and modifications applied
     assertNotNull(modified);
@@ -155,11 +154,12 @@ class ProductRecordTest {
   @Test
   void testCustomWithMethod_calculatesDiscount() {
     // Given: a product with a price
-    ProductRecord laptop = ProductRecordBuilder.create()
-        .name("Gaming Laptop")
-        .price(1500.00)
-        .category("Electronics")
-        .build();
+    ProductRecord laptop =
+        ProductRecordBuilder.create()
+            .name("Gaming Laptop")
+            .price(1500.00)
+            .category("Electronics")
+            .build();
 
     // When: applying a 20% discount using the custom method
     ProductRecord saleProduct = laptop.withDiscountedPrice(20);
@@ -169,7 +169,7 @@ class ProductRecordTest {
     assertEquals("Gaming Laptop", saleProduct.name());
     assertEquals(1200.00, saleProduct.price(), 0.01); // 1500 * 0.8 = 1200
     assertEquals("Electronics", saleProduct.category());
-    
+
     // And: the original is unchanged
     assertEquals(1500.00, laptop.price());
   }
@@ -177,11 +177,12 @@ class ProductRecordTest {
   @Test
   void testImmutability_originalUnchanged() {
     // Given: an original product
-    ProductRecord original = ProductRecordBuilder.create()
-        .name("Gaming Laptop")
-        .price(1500.00)
-        .category("Electronics")
-        .build();
+    ProductRecord original =
+        ProductRecordBuilder.create()
+            .name("Gaming Laptop")
+            .price(1500.00)
+            .category("Electronics")
+            .build();
 
     // When: creating multiple modified versions
     ProductRecord modified1 = original.with(builder -> builder.price(1200.00));
@@ -192,7 +193,7 @@ class ProductRecordTest {
     assertNotNull(modified1);
     assertNotNull(modified2);
     assertNotNull(modified3);
-    
+
     // And: the original remains completely unchanged
     assertEquals("Gaming Laptop", original.name());
     assertEquals(1500.00, original.price());

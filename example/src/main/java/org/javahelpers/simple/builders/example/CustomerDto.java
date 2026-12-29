@@ -30,7 +30,8 @@ import org.javahelpers.simple.builders.core.annotations.SimpleMinimalBuilder;
 /**
  * Example DTO demonstrating the built-in {@link SimpleMinimalBuilder} template.
  *
- * <p>This generates a minimal builder with only {@code create()}, field setters and {@code build()}.
+ * <p>This generates a minimal builder with only {@code create()}, field setters and {@code
+ * build()}.
  */
 @SimpleMinimalBuilder
 public class CustomerDto {

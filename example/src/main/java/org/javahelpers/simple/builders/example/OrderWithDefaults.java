@@ -56,8 +56,10 @@ import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
 public class OrderWithDefaults {
 
   private String id;
-  @Default("PENDING") 
+
+  @Default("PENDING")
   private String status;
+
   @Default("2")
   private int priority;
 

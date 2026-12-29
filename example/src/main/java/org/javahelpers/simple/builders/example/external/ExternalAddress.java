@@ -25,8 +25,8 @@
 package org.javahelpers.simple.builders.example.external;
 
 /**
- * Simulates a type from an external library that cannot be annotated with {@code @SimpleBuilder}:
- * a plain class with a public constructor and JavaBean accessors.
+ * Simulates a type from an external library that cannot be annotated with {@code @SimpleBuilder}: a
+ * plain class with a public constructor and JavaBean accessors.
  */
 public class ExternalAddress {
 

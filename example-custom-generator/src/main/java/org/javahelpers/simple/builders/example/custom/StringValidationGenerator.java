@@ -26,21 +26,22 @@ package org.javahelpers.simple.builders.example.custom;
 
 import java.util.List;
 import org.apache.commons.lang3.StringUtils;
+import org.javahelpers.codegen.model.javadoc.JavadocDto;
+import org.javahelpers.codegen.model.type.TypeName;
+import org.javahelpers.simple.builders.processor.generators.MethodGenerator;
 import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
-import org.javahelpers.codegen.model.type.TypeName;
-import org.javahelpers.codegen.model.javadoc.JavadocDto;
-import org.javahelpers.simple.builders.processor.generators.MethodGenerator;
 import org.javahelpers.simple.builders.processor.processing.BuilderProcessingContext;
 
 /**
  * Custom generator that adds validation methods for String fields.
  *
- * <p>This generator demonstrates how to create custom method generators
- * that extend the simple-builders framework. It adds validation methods
- * for String fields that check for null/empty values.</p>
+ * <p>This generator demonstrates how to create custom method generators that extend the
+ * simple-builders framework. It adds validation methods for String fields that check for null/empty
+ * values.
  *
- * <p><b>Example generated method:</b></p>
+ * <p><b>Example generated method:</b>
+ *
  * <pre>{@code
  * public PersonDtoBuilder validateName() {
  *     if (name == null || name.trim().isEmpty()) {
@@ -52,40 +53,42 @@ import org.javahelpers.simple.builders.processor.processing.BuilderProcessingCon
  */
 public class StringValidationGenerator implements MethodGenerator {
 
-    private static final int PRIORITY = 60;
+  private static final int PRIORITY = 60;
 
-    @Override
-    public int getPriority() {
-        return PRIORITY;
-    }
+  @Override
+  public int getPriority() {
+    return PRIORITY;
+  }
 
-    @Override
-    public boolean appliesTo(BuilderFieldDto field, TypeName dtoType, BuilderProcessingContext context) {
-        // Only apply to String fields
-        return "java.lang.String".equals(field.getFieldType().getFullQualifiedName());
-    }
+  @Override
+  public boolean appliesTo(
+      BuilderFieldDto field, TypeName dtoType, BuilderProcessingContext context) {
+    // Only apply to String fields
+    return "java.lang.String".equals(field.getFieldType().getFullQualifiedName());
+  }
 
-    @Override
-    public List<BuilderMethodDto> generateMethods(BuilderFieldDto field, TypeName builderType, BuilderProcessingContext context) {
-        String fieldInDto = field.getOriginalFieldName();
-        String fieldInBuilder = field.getFieldNameInBuilder();
-        String methodName = "validate" + StringUtils.capitalize(fieldInDto);
-        
-        String methodBody = """
+  @Override
+  public List<BuilderMethodDto> generateMethods(
+      BuilderFieldDto field, TypeName builderType, BuilderProcessingContext context) {
+    String fieldInDto = field.getOriginalFieldName();
+    String fieldInBuilder = field.getFieldNameInBuilder();
+    String methodName = "validate" + StringUtils.capitalize(fieldInDto);
+
+    String methodBody =
+        """
             if (!%s.isSet() || %s.value().trim().isEmpty()) {
                 throw new IllegalArgumentException("%s cannot be null or empty");
             }
-            return this;""".formatted(
-                fieldInBuilder, fieldInBuilder, StringUtils.capitalize(fieldInDto));
+            return this;"""
+            .formatted(fieldInBuilder, fieldInBuilder, StringUtils.capitalize(fieldInDto));
 
-        BuilderMethodDto validationMethod = new BuilderMethodDto(methodName, builderType);
-        validationMethod.setCode(methodBody);
-        validationMethod.setJavadoc(
-            new JavadocDto("Validates that the " + fieldInDto + " field is not null or empty.")
-                .addReturn("this builder instance for chaining")
-                .addThrows("IllegalArgumentException", "if " + fieldInDto + " is null or empty")
-        );
+    BuilderMethodDto validationMethod = new BuilderMethodDto(methodName, builderType);
+    validationMethod.setCode(methodBody);
+    validationMethod.setJavadoc(
+        new JavadocDto("Validates that the " + fieldInDto + " field is not null or empty.")
+            .addReturn("this builder instance for chaining")
+            .addThrows("IllegalArgumentException", "if " + fieldInDto + " is null or empty"));
 
-        return List.of(validationMethod);
-    }
+    return List.of(validationMethod);
+  }
 }

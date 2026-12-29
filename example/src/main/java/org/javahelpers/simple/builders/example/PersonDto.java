@@ -56,7 +56,7 @@ public class PersonDto {
     this.groesse = groesse;
     this.nickNames = List.of(nickNames);
   }
-  
+
   public List<String> getNickNames() {
     return nickNames;
   }
@@ -68,7 +68,7 @@ public class PersonDto {
   public void setNickNames2(String[] nickNames) {
     this.nickNames = List.of(nickNames);
   }
-  
+
   public LocalDate getBirthdate() {
     return birthdate;
   }
