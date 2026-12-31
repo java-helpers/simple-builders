@@ -63,6 +63,27 @@ This project uses annotation processing for code generation. Understanding this 
 - The `example` module depends on the processor being installed in your local Maven repository
 - Tests use Google's compile-testing library, which makes compilation happen inside test code
 
+### Recursion over the `javax.lang.model` graph
+
+Annotation processors run inside the compiler of whoever compiles a source file - including
+generated or outright hostile source the processor's authors never controlled. Treat all input
+as untrusted:
+
+- **Every recursion or loop over the element or type model must carry cycle detection or a depth
+  cap.** Containment is a tree, but type *usage* is a graph that cycles even on innocent input
+  (`class Inner { Outer o; }`), and cyclic inheritance still reaches processors because javac
+  reports it as an error while processing continues. Use in-progress/visited sets for open-ended
+  graph walks or hard caps in the style of `MAX_ENCLOSING_DEPTH`/`MAX_SUPERTYPE_DEPTH`/
+  `MAX_TYPE_ANALYSIS_DEPTH` for naturally bounded ones.
+- **Never hand-roll what javac already hardens**: prefer `Types` utilities (`asMemberOf`,
+  `erasure`, `isSubtype`) over own recursion - they are battle-tested against recursive types.
+- **Beware input-driven cost explosion**: nesting depth is attacker-controlled, so re-analyzing
+  the same type structure per nesting level is exponential, not just slow. A hang in a victim's
+  build is a denial of service; degradation (falling back to a simpler rendering) is always
+  preferable to unbounded analysis.
+- Failure on pathological input must surface as a compile error on the offending element -
+  never a hang or a crash.
+
 ### Code Changes Workflow
 
 After making code changes:

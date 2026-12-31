@@ -46,6 +46,8 @@ import org.javahelpers.codegen.model.type.TypeNamePrimitive;
 
 /** Extractor for field annotations, converting them from Java model elements to DTOs. */
 public final class FieldAnnotationExtractor {
+  /** Depth cap for annotation value nesting, guarding against hostile deep input (issue #590). */
+  private static final int MAX_ANNOTATION_NESTING_DEPTH = 100;
 
   /** Fully qualified name of {@link Deprecated}. */
   private static final String DEPRECATED_FQN = "java.lang.Deprecated";
@@ -170,6 +172,15 @@ public final class FieldAnnotationExtractor {
    * @return formatted code string suitable for source code
    */
   private static String formatAnnotationValue(javax.lang.model.element.AnnotationValue value) {
+    return formatAnnotationValue(value, 0);
+  }
+
+  private static String formatAnnotationValue(
+      javax.lang.model.element.AnnotationValue value, int depth) {
+    if (depth > MAX_ANNOTATION_NESTING_DEPTH) {
+      throw new IllegalStateException(
+          "Annotation value nesting exceeds the depth cap of " + MAX_ANNOTATION_NESTING_DEPTH);
+    }
     Object actualValue = value.getValue();
 
     // Handle enum constants - need to fully qualify them
@@ -185,7 +196,7 @@ public final class FieldAnnotationExtractor {
 
     // Handle arrays - need to recursively format elements
     if (actualValue instanceof List<?> list) {
-      return formatArray(list);
+      return formatArray(list, depth);
     }
 
     // For all other types (primitives, strings, nested annotations), toString() works correctly
@@ -212,7 +223,7 @@ public final class FieldAnnotationExtractor {
    * @param list the list of array elements
    * @return formatted array string
    */
-  private static String formatArray(List<?> list) {
+  private static String formatArray(List<?> list, int depth) {
     if (list.isEmpty()) {
       return "{}";
     }
@@ -222,7 +233,7 @@ public final class FieldAnnotationExtractor {
         sb.append(", ");
       }
       if (list.get(i) instanceof javax.lang.model.element.AnnotationValue annotValue) {
-        sb.append(formatAnnotationValue(annotValue));
+        sb.append(formatAnnotationValue(annotValue, depth + 1));
       } else {
         sb.append(list.get(i).toString());
       }

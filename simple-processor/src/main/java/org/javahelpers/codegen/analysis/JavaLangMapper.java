@@ -24,7 +24,9 @@
 package org.javahelpers.codegen.analysis;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import javax.lang.model.element.Element;
 import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.Modifier;
@@ -57,6 +59,17 @@ import org.javahelpers.codegen.model.type.TypeNameWildcard;
 
 /** Helper functions to create codegen {@link TypeName}s from java.lang types. */
 public final class JavaLangMapper {
+  /** Depth cap for supertype hierarchy walks, guarding against hostile cyclic or deep input. */
+  private static final int MAX_SUPERTYPE_DEPTH = 100;
+
+  /**
+   * Depth cap for type-structure analysis: nesting depth is input-controlled and the collection
+   * wrapping analysis re-examines type arguments per level, so unbounded recursion is a
+   * compile-time denial of service on pathological input (issue #590). Beyond the cap the type is
+   * still rendered correctly, but as a plain generic type without collection specialization.
+   */
+  private static final int MAX_TYPE_ANALYSIS_DEPTH = 12;
+
   /** Private constructor to prevent instantiation of utility class. */
   private JavaLangMapper() {
     // Utility class
@@ -265,10 +278,20 @@ public final class JavaLangMapper {
   }
 
   private static TypeName toTypeName(DeclaredType type, TypeMappingContext context) {
+    return toTypeName(type, context, 0);
+  }
+
+  private static TypeName toTypeName(DeclaredType type, TypeMappingContext context, int depth) {
     TypeElement element = (TypeElement) type.asElement();
     if (isNonStaticInnerClass(element)) {
+      if (depth >= MAX_TYPE_ANALYSIS_DEPTH) {
+        throw new IllegalStateException(
+            "Nesting depth of %s exceeds the cap of %d - refusing to analyze further"
+                .formatted(element.getQualifiedName(), MAX_TYPE_ANALYSIS_DEPTH));
+      }
       return new TypeNameNested(
-          extractType(type.getEnclosingType(), context), element.getSimpleName().toString());
+          extractType(type.getEnclosingType(), context, depth + 1),
+          element.getSimpleName().toString());
     }
     return toTypeName(element, context.getPackageName(element));
   }
@@ -279,9 +302,14 @@ public final class JavaLangMapper {
    */
   private static List<TypeName> extractTypeForList(
       List<TypeMirror> typeMirrors, TypeMappingContext context) {
+    return extractTypeForList(typeMirrors, context, 0);
+  }
+
+  private static List<TypeName> extractTypeForList(
+      List<TypeMirror> typeMirrors, TypeMappingContext context, int depth) {
     List<TypeName> result = new ArrayList<>(typeMirrors.size());
     for (TypeMirror tm : typeMirrors) {
-      result.add(extractType(tm, context));
+      result.add(extractType(tm, context, depth));
     }
     return result;
   }
@@ -305,18 +333,19 @@ public final class JavaLangMapper {
       TypeName rawType,
       List<TypeName> argTypes,
       TypeMirror typeMirror,
-      TypeMappingContext context) {
-    TypeName listWrapper = tryWrapAsList(rawType, argTypes, typeMirror, context);
+      TypeMappingContext context,
+      int depth) {
+    TypeName listWrapper = tryWrapAsList(rawType, argTypes, typeMirror, context, depth);
     if (listWrapper != null) {
       return listWrapper;
     }
 
-    TypeName setWrapper = tryWrapAsSet(rawType, argTypes, typeMirror, context);
+    TypeName setWrapper = tryWrapAsSet(rawType, argTypes, typeMirror, context, depth);
     if (setWrapper != null) {
       return setWrapper;
     }
 
-    TypeName mapWrapper = tryWrapAsMap(rawType, argTypes, typeMirror, context);
+    TypeName mapWrapper = tryWrapAsMap(rawType, argTypes, typeMirror, context, depth);
     if (mapWrapper != null) {
       return mapWrapper;
     }
@@ -335,7 +364,8 @@ public final class JavaLangMapper {
       TypeName rawType,
       List<TypeName> argTypes,
       TypeMirror typeMirror,
-      TypeMappingContext context) {
+      TypeMappingContext context,
+      int depth) {
     TypeElement listElement = context.getTypeElement("java.util.List");
     if (listElement == null) {
       return null;
@@ -352,7 +382,9 @@ public final class JavaLangMapper {
     }
 
     List<TypeName> interfaceTypeArgs =
-        extractInterfaceTypeArguments(typeMirror, listElement, context);
+        typeElement.equals(listElement)
+            ? argTypes
+            : extractInterfaceTypeArguments(typeMirror, listElement, context, depth);
     TypeName elementType = interfaceTypeArgs.isEmpty() ? null : interfaceTypeArgs.get(0);
     return new TypeNameList(rawType, argTypes, elementType);
   }
@@ -367,7 +399,8 @@ public final class JavaLangMapper {
       TypeName rawType,
       List<TypeName> argTypes,
       TypeMirror typeMirror,
-      TypeMappingContext context) {
+      TypeMappingContext context,
+      int depth) {
     TypeElement setElement = context.getTypeElement("java.util.Set");
     if (setElement == null) {
       return null;
@@ -384,7 +417,9 @@ public final class JavaLangMapper {
     }
 
     List<TypeName> interfaceTypeArgs =
-        extractInterfaceTypeArguments(typeMirror, setElement, context);
+        typeElement.equals(setElement)
+            ? argTypes
+            : extractInterfaceTypeArguments(typeMirror, setElement, context, depth);
     TypeName elementType = interfaceTypeArgs.isEmpty() ? null : interfaceTypeArgs.get(0);
     return new TypeNameSet(rawType, argTypes, elementType);
   }
@@ -399,7 +434,8 @@ public final class JavaLangMapper {
       TypeName rawType,
       List<TypeName> argTypes,
       TypeMirror typeMirror,
-      TypeMappingContext context) {
+      TypeMappingContext context,
+      int depth) {
     TypeElement mapElement = context.getTypeElement("java.util.Map");
     if (mapElement == null) {
       return null;
@@ -420,7 +456,9 @@ public final class JavaLangMapper {
     }
 
     List<TypeName> interfaceTypeArgs =
-        extractInterfaceTypeArguments(typeMirror, mapElement, context);
+        typeElement.equals(mapElement)
+            ? argTypes
+            : extractInterfaceTypeArguments(typeMirror, mapElement, context, depth);
     TypeName keyType = interfaceTypeArgs.isEmpty() ? null : interfaceTypeArgs.get(0);
     TypeName valueType = interfaceTypeArgs.size() < 2 ? null : interfaceTypeArgs.get(1);
     return new TypeNameMap(rawType, argTypes, keyType, valueType);
@@ -506,13 +544,18 @@ public final class JavaLangMapper {
    */
   public static List<TypeName> extractInterfaceTypeArguments(
       TypeMirror typeMirror, TypeElement targetInterface, TypeMappingContext context) {
+    return extractInterfaceTypeArguments(typeMirror, targetInterface, context, 0);
+  }
+
+  private static List<TypeName> extractInterfaceTypeArguments(
+      TypeMirror typeMirror, TypeElement targetInterface, TypeMappingContext context, int depth) {
     // Walk the supertype hierarchy to find the specific instantiation of the target interface
     TypeMirror found = findSupertype(typeMirror, targetInterface, context);
 
     if (found instanceof DeclaredType declaredType) {
       List<? extends TypeMirror> typeArgs = declaredType.getTypeArguments();
       if (!typeArgs.isEmpty()) {
-        return extractTypeForList(new ArrayList<>(typeArgs), context);
+        return extractTypeForList(new ArrayList<>(typeArgs), context, depth + 1);
       }
     }
 
@@ -529,27 +572,51 @@ public final class JavaLangMapper {
    */
   private static TypeMirror findSupertype(
       TypeMirror typeMirror, TypeElement targetInterface, TypeMappingContext context) {
-    if (!(typeMirror instanceof DeclaredType)) {
+    return findSupertype(typeMirror, targetInterface, context, new HashSet<>(), 0);
+  }
+
+  /**
+   * Recursive worker for {@link #findSupertype(TypeMirror, TypeElement, TypeMappingContext)}. The
+   * supertype relation is a graph, not a tree: cyclic input (already rejected by javac, but
+   * annotation processing still runs on erroneous compilations) must terminate, diamond shapes must
+   * not be re-explored exponentially, and pathologically deep hierarchies must not overflow the
+   * stack. The {@code visited} set prunes both cycles and diamonds; the depth cap turns hostile
+   * depth into a generation failure on the offending element instead of a crash (issue #590).
+   */
+  private static TypeMirror findSupertype(
+      TypeMirror typeMirror,
+      TypeElement targetInterface,
+      TypeMappingContext context,
+      Set<TypeMirror> visited,
+      int depth) {
+    if (depth > MAX_SUPERTYPE_DEPTH) {
+      throw new IllegalStateException(
+          "Supertype hierarchy of %s exceeds the depth cap of %d - refusing to walk further"
+              .formatted(typeMirror, MAX_SUPERTYPE_DEPTH));
+    }
+    if (!(typeMirror instanceof DeclaredType) || !visited.add(typeMirror)) {
       return null;
     }
-
     TypeElement typeElement = (TypeElement) context.asElement(typeMirror);
     if (typeElement.equals(targetInterface)) {
       return typeMirror;
     }
-
     // Check direct supertypes (superclass and interfaces)
     for (TypeMirror supertype : context.directSupertypes(typeMirror)) {
-      TypeMirror found = findSupertype(supertype, targetInterface, context);
+      TypeMirror found = findSupertype(supertype, targetInterface, context, visited, depth + 1);
       if (found != null) {
         return found;
       }
     }
-
     return null;
   }
 
   private static TypeName extractType(TypeMirror typeOfParameter, TypeMappingContext context) {
+    return extractType(typeOfParameter, context, 0);
+  }
+
+  private static TypeName extractType(
+      TypeMirror typeOfParameter, TypeMappingContext context, int depth) {
     TypeName typeName =
         typeOfParameter.accept(
             new SimpleTypeVisitor14<TypeName, Void>() {
@@ -573,24 +640,30 @@ public final class JavaLangMapper {
               @Override
               public TypeName visitDeclared(DeclaredType t, Void p) {
                 TypeElement elementOfParameter = (TypeElement) context.asElement(typeOfParameter);
-                TypeName rawType = toTypeName(t, context);
+                TypeName rawType = toTypeName(t, context, depth);
                 if (elementOfParameter.getKind() == ElementKind.ENUM) {
                   rawType.setEnumType(true);
                 }
                 List<? extends TypeMirror> typeArguments = t.getTypeArguments();
                 if (typeArguments.isEmpty()) {
+                  if (depth >= MAX_TYPE_ANALYSIS_DEPTH) {
+                    return createFallbackTypeName(rawType, List.of());
+                  }
                   return wrapInCollectionTypeIfApplicable(
-                      rawType, List.of(), typeOfParameter, context);
+                      rawType, List.of(), typeOfParameter, context, depth);
                 }
                 List<TypeName> argTypes =
-                    extractTypeForList(new ArrayList<>(typeArguments), context);
+                    extractTypeForList(new ArrayList<>(typeArguments), context, depth + 1);
+                if (depth >= MAX_TYPE_ANALYSIS_DEPTH) {
+                  return createFallbackTypeName(rawType, argTypes);
+                }
                 return wrapInCollectionTypeIfApplicable(
-                    rawType, argTypes, typeOfParameter, context);
+                    rawType, argTypes, typeOfParameter, context, depth);
               }
 
               @Override
               public TypeNameArray visitArray(ArrayType t, Void p) {
-                return TypeNameArray.of(extractType(t.getComponentType(), context));
+                return TypeNameArray.of(extractType(t.getComponentType(), context, depth + 1));
               }
 
               @Override
@@ -607,10 +680,12 @@ public final class JavaLangMapper {
               @Override
               public TypeName visitWildcard(WildcardType t, Void p) {
                 if (t.getExtendsBound() != null) {
-                  return TypeNameWildcard.extendsBound(extractType(t.getExtendsBound(), context));
+                  return TypeNameWildcard.extendsBound(
+                      extractType(t.getExtendsBound(), context, depth + 1));
                 }
                 if (t.getSuperBound() != null) {
-                  return TypeNameWildcard.superBound(extractType(t.getSuperBound(), context));
+                  return TypeNameWildcard.superBound(
+                      extractType(t.getSuperBound(), context, depth + 1));
                 }
                 return new TypeNameWildcard();
               }

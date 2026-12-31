@@ -81,6 +81,14 @@ public final class TypeNameParser {
    * @return parsed type model
    * @throws IllegalArgumentException if the source cannot be parsed as a Java type
    */
+  /**
+   * Depth cap for nested type arguments and wildcard bounds, guarding against hostile deep input
+   * (issue #590).
+   */
+  private static final int MAX_PARSE_DEPTH = 100;
+
+  private int depth;
+
   public static TypeName parse(String sourceRepresentation) {
     TypeNameParser parser = new TypeNameParser();
     parser.source = sourceRepresentation;
@@ -95,12 +103,19 @@ public final class TypeNameParser {
   // ---- type structure ----
 
   private TypeName parseType() {
+    if (++depth > MAX_PARSE_DEPTH) {
+      throw error("type nesting exceeds the depth cap of " + MAX_PARSE_DEPTH);
+    }
     skipWhitespace();
     List<AnnotationDto> annotations = parseAnnotations();
-    TypeName result = peek('?') ? parseWildcard() : parseNamedType();
-    result = parseArraySuffixes(result);
-    annotations.forEach(result.getAnnotations()::add);
-    return result;
+    try {
+      TypeName result = peek('?') ? parseWildcard() : parseNamedType();
+      result = parseArraySuffixes(result);
+      annotations.forEach(result.getAnnotations()::add);
+      return result;
+    } finally {
+      depth--;
+    }
   }
 
   private TypeName parseWildcard() {

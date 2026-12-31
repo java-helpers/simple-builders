@@ -4942,4 +4942,147 @@ class BuilderProcessorTest {
           this.value = initialValueOf(instance.getValue());
         }""");
   }
+
+  @Test
+  @org.junit.jupiter.api.Timeout(10)
+  void selfReferentialGenericBoundCompiles() {
+    // hostile shape from issue #590: T extends Comparable<T> re-enters its own structure -
+    // the processor must terminate instead of looping in substitution or hierarchy walks
+    var compilation =
+        ProcessorTestUtils.createCompiler()
+            .compile(
+                ProcessorTestUtils.simpleBuilderClass(
+                    "test",
+                    "NodeDto",
+                    """
+                        private String name;
+                        public String getName() { return name; }
+                        public void setName(String name) { this.name = name; }
+                    """),
+                ProcessorTestUtils.forSource(
+                    """
+                    package test;
+                    public class Chain<T extends Comparable<T>> implements Comparable<Chain<T>> {
+                      public int compareTo(Chain<T> other) { return 0; }
+                    }
+                    """));
+    assertThat(compilation).succeeded();
+  }
+
+  @Test
+  @org.junit.jupiter.api.Timeout(10)
+  void mutuallyReferencingDtosCompile() {
+    // the usage graph A -> B -> A cycles immediately; nothing in the processor may walk it
+    // transitively (issue #590)
+    var compilation =
+        ProcessorTestUtils.createCompiler()
+            .compile(
+                ProcessorTestUtils.simpleBuilderClass(
+                    "test",
+                    "FirstDto",
+                    """
+                        private test.SecondDto second;
+                        public test.SecondDto getSecond() { return second; }
+                        public void setSecond(test.SecondDto second) { this.second = second; }
+                    """),
+                ProcessorTestUtils.simpleBuilderClass(
+                    "test",
+                    "SecondDto",
+                    """
+                        private test.FirstDto first;
+                        public test.FirstDto getFirst() { return first; }
+                        public void setFirst(test.FirstDto first) { this.first = first; }
+                    """));
+    assertThat(compilation).succeeded();
+    org.junit.jupiter.api.Assertions.assertTrue(
+        compilation.generatedFiles().stream()
+            .anyMatch(file -> file.getName().endsWith("FirstDtoBuilder.java")));
+    org.junit.jupiter.api.Assertions.assertTrue(
+        compilation.generatedFiles().stream()
+            .anyMatch(file -> file.getName().endsWith("SecondDtoBuilder.java")));
+  }
+
+  @Test
+  @org.junit.jupiter.api.Timeout(10)
+  void deeplyNestedGenericsCompile() {
+    // depth bomb shape: nesting depth is attacker-controlled; compile must terminate (issue #590)
+    String nested = "String";
+    for (int i = 0; i < 60; i++) {
+      nested = "java.util.List<" + nested + ">";
+    }
+    final String fieldType = nested;
+    var compilation =
+        ProcessorTestUtils.createCompiler()
+            .compile(
+                ProcessorTestUtils.simpleBuilderClass(
+                    "test",
+                    "DeepDto",
+                    """
+                        private %s deep;
+                        public %1$s getDeep() { return deep; }
+                        public void setDeep(%1$s deep) { this.deep = deep; }
+                    """
+                        .formatted(fieldType)));
+    assertThat(compilation).succeeded();
+  }
+
+  @Test
+  @org.junit.jupiter.api.Timeout(10)
+  void selfReferencingFieldTypeCompiles() {
+    // legal Java whose type structure is cyclic: class A<T> holding A<T> - the collection-wrapping
+    // hierarchy walk must prune the cycle instead of re-entering it forever (issue #590)
+    var compilation =
+        ProcessorTestUtils.createCompiler()
+            .compile(
+                ProcessorTestUtils.forSource(
+                    """
+                    package test;
+                    public class Chain<T> {
+                      private Chain<T> next;
+                      public Chain<T> getNext() { return next; }
+                      public void setNext(Chain<T> next) { this.next = next; }
+                    }
+                    """),
+                ProcessorTestUtils.simpleBuilderClass(
+                    "test",
+                    "HolderDto",
+                    """
+                        private test.Chain<String> chain;
+                        public test.Chain<String> getChain() { return chain; }
+                        public void setChain(test.Chain<String> chain) { this.chain = chain; }
+                    """));
+    assertThat(compilation).succeeded();
+  }
+
+  @Test
+  @org.junit.jupiter.api.Timeout(10)
+  void moderatelyNestedInnerClassTypeCompiles() {
+    // non-static inner classes recurse over the enclosing-type chain in type extraction;
+    // nesting within the depth cap must keep working (issue #590)
+    var compilation =
+        ProcessorTestUtils.createCompiler()
+            .compile(
+                ProcessorTestUtils.forSource(
+                    """
+                    package test;
+                    public class Outer {
+                      public class Middle {
+                        public class Inner {
+                          private String value;
+                          public String getValue() { return value; }
+                          public void setValue(String value) { this.value = value; }
+                        }
+                      }
+                    }
+                    """),
+                ProcessorTestUtils.simpleBuilderClass(
+                    "test",
+                    "NestedHolderDto",
+                    """
+                        private test.Outer.Middle.Inner inner;
+                        public test.Outer.Middle.Inner getInner() { return inner; }
+                        public void setInner(test.Outer.Middle.Inner inner) { this.inner = inner; }
+                    """));
+    assertThat(compilation).succeeded();
+  }
 }
