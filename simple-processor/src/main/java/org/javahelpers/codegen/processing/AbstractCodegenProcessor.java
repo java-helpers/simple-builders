@@ -216,6 +216,7 @@ public abstract class AbstractCodegenProcessor<
     PerformanceTracker tracker = context.getPerformanceTracker();
     logger.debug("PROCESSING ROUND START");
     onRoundStart(context);
+    prepareRound(roundEnv);
 
     tracker.startPhase();
     ElementGroups collected = findElements(annotations, roundEnv);
@@ -562,6 +563,18 @@ public abstract class AbstractCodegenProcessor<
   protected ElementGroups findElements(
       Set<? extends TypeElement> annotations, RoundEnvironment roundEnv) {
     return elementCollector().collect(annotations, roundEnv, logger);
+  }
+
+  /**
+   * Round-level preparation hook invoked once per round after {@link #onRoundStart} and before
+   * element collection. Processors can override it for discovery steps needing the round
+   * environment itself, e.g. scanning for types carrying annotations outside the supported set. The
+   * default implementation does nothing.
+   *
+   * @param roundEnv the round environment
+   */
+  protected void prepareRound(RoundEnvironment roundEnv) {
+    // default: nothing to prepare
   }
 
   private boolean skipsRound(ElementGroups collected, C context) {

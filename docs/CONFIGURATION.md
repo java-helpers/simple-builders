@@ -983,6 +983,32 @@ type falls back to a plain setter, opting out of false-positive detections on
 types that coincidentally look like builders. `@SimpleMinimalBuilder` disables
 this option.
 
+#### Explicitly marked builders
+
+A hand-written builder can be explicitly marked with
+`@BuilderImplementation(forClass = PersonDto.class)`, making the processor
+recognize it regardless of its name — independently of the builder suffix
+convention. This is the same annotation the processor emits on its own
+generated builders. Marked builders must expose the contract publicly — the
+builder type itself must be public (generated builders reference it from other
+packages), with a public empty-instantiation path (public no-arg constructor or
+public static parameterless factory), a public parameterless build method
+returning the target, optionally a public prefilling path. The public contract is validated
+once when the builder is discovered, independent of the consuming builder's
+package and configuration; a violation is reported with the missing capability
+named.
+In precedence they sit between builders anchored inside the target type and
+suffix-based candidates: the explicit marker beats the naming heuristic.
+Several valid marked builders for the same target are never chosen arbitrarily
+— a diagnostic lists them all, none is used, and strict mode fails compilation.
+Marked types never get a generated builder themselves, even through
+`@SimpleBuilder`, `@SimpleBuilderFor` or `sourcePackages` scanning; and if a
+manual marked builder exists for a type annotated for generation, generation is
+skipped in its favor with a warning. Recognition covers the sources of the
+current compilation — there is no global classpath scanning; cross-module reuse
+keeps working through the anchored/suffix lookup. Like all existing-builder
+reuse, recognition is governed by `usingExistingBuilders`.
+
 #### `usingFieldFunctionPrefill`
 
 **Default**: `ENABLED` | **Compiler Option**: `-Asimplebuilder.usingFieldFunctionPrefill=DISABLED`
