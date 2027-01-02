@@ -183,21 +183,21 @@ public class VarArgsHelperGenerator implements MethodGenerator {
       TypeName fieldType,
       BuilderProcessingContext context) {
     if (fieldType instanceof TypeNameList listType) {
-      method.getMethodCodeDto().addCodeBlockImport(List.class);
+      method.getCodeBlock().addImport(List.class);
       MethodGeneratorUtil.addExampleChainFragmentVarArgs(
           method,
           listType.getElementType(),
           field.getOriginalFieldName(),
           context::resolveBuilderType);
     } else if (fieldType instanceof TypeNameSet setType) {
-      method.getMethodCodeDto().addCodeBlockImport(OrderedSets.class);
+      method.getCodeBlock().addImport(OrderedSets.class);
       MethodGeneratorUtil.addExampleChainFragmentVarArgs(
           method,
           setType.getElementType(),
           field.getOriginalFieldName(),
           context::resolveBuilderType);
     } else if (fieldType instanceof TypeNameMap mapType) {
-      method.getMethodCodeDto().addCodeBlockImport(Map.class);
+      method.getCodeBlock().addImport(Map.class);
       // For maps, only add example if key type is String
       if (mapType.getKeyType().getRawQualifiedName().equals("java.lang.String")) {
         MethodGeneratorUtil.addExampleChainFragmentTemplate(

@@ -140,7 +140,7 @@ public class StringFormatHelperGenerator implements MethodGenerator {
                 context);
 
         // Add code block imports for Optional.of and String.format
-        method.getMethodCodeDto().addCodeBlockImport(Optional.class);
+        method.getCodeBlock().addImport(Optional.class);
 
         methods.add(method);
       }

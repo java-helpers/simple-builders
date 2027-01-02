@@ -34,7 +34,6 @@ import org.apache.commons.lang3.StringUtils;
 import org.javahelpers.codegen.analysis.JavaLangMapper;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
-import org.javahelpers.codegen.model.method.MethodCodeStaticMethodReference;
 import org.javahelpers.codegen.model.method.MethodParameterDto;
 import org.javahelpers.codegen.model.method.MethodParameterDtoBuilder;
 import org.javahelpers.codegen.model.type.GenericParameterDto;
@@ -52,6 +51,7 @@ import org.javahelpers.simple.builders.core.util.TrackedValue;
 import org.javahelpers.simple.builders.processor.model.core.BuilderFieldDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDto;
 import org.javahelpers.simple.builders.processor.model.method.BuilderMethodDtoBuilder;
+import org.javahelpers.simple.builders.processor.model.method.CodeBlockArgument.StaticMethodArgument;
 import org.javahelpers.simple.builders.processor.model.type.PrefillCall;
 import org.javahelpers.simple.builders.processor.model.type.ResolvedBuilder;
 import org.javahelpers.simple.builders.processor.processing.BuilderProcessingContext;
@@ -69,18 +69,18 @@ public final class MethodGeneratorUtil {
   public static final String SUFFIX_SUPPLIER = "Supplier";
   public static final String BUILDER_SUFFIX = "Builder";
 
-  public static final MethodCodeStaticMethodReference TRACKED_VALUE_CHANGED_VALUE =
-      new MethodCodeStaticMethodReference(
-          "TrackedValue.changedValue", TrackedValue.class, "changedValue");
-  public static final MethodCodeStaticMethodReference TRACKED_VALUE_INITIAL_VALUE =
-      new MethodCodeStaticMethodReference(
-          "TrackedValue.initialValue", TrackedValue.class, "initialValue");
-  public static final MethodCodeStaticMethodReference TRACKED_VALUE_INITIAL_VALUE_OF =
-      new MethodCodeStaticMethodReference(
-          "TrackedValue.initialValueOf", TrackedValue.class, "initialValueOf");
-  public static final MethodCodeStaticMethodReference TRACKED_VALUE_UNSET_VALUE =
-      new MethodCodeStaticMethodReference(
-          "TrackedValue.unsetValue", TrackedValue.class, "unsetValue");
+  public static final StaticMethodArgument TRACKED_VALUE_CHANGED_VALUE =
+      new StaticMethodArgument(
+          "TrackedValue.changedValue", TypeName.of(TrackedValue.class), "changedValue");
+  public static final StaticMethodArgument TRACKED_VALUE_INITIAL_VALUE =
+      new StaticMethodArgument(
+          "TrackedValue.initialValue", TypeName.of(TrackedValue.class), "initialValue");
+  public static final StaticMethodArgument TRACKED_VALUE_INITIAL_VALUE_OF =
+      new StaticMethodArgument(
+          "TrackedValue.initialValueOf", TypeName.of(TrackedValue.class), "initialValueOf");
+  public static final StaticMethodArgument TRACKED_VALUE_UNSET_VALUE =
+      new StaticMethodArgument(
+          "TrackedValue.unsetValue", TypeName.of(TrackedValue.class), "unsetValue");
 
   private MethodGeneratorUtil() {
     // Utility class - prevent instantiation

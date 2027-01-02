@@ -131,7 +131,7 @@ public class ArrayConversionGenerator implements MethodGenerator {
               ArrayUtils.toPrimitive($dtoMethodParams:N.toArray(new $elementType:B[0])));
           return this;
           """);
-      methodDto.getMethodCodeDto().addCodeBlockImport(org.apache.commons.lang3.ArrayUtils.class);
+      methodDto.getCodeBlock().addImport(org.apache.commons.lang3.ArrayUtils.class);
     } else {
       methodDto.setCode(
           """

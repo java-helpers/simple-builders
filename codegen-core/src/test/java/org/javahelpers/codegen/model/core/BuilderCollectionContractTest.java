@@ -211,8 +211,7 @@ class BuilderCollectionContractTest {
               GenericParameterDtoBuilder.create().name("T").build();
           case "nestedTypes" -> new ClassDeclarationDto();
           case "interfaces", "extendedInterfaces" -> new InterfaceName("java.lang", "Runnable");
-          case "imports", "fieldTypeImports", "codeBlockImports" ->
-              new RegularImport(TypeName.of(List.class));
+          case "imports" -> new RegularImport(TypeName.of(List.class));
           case "constants" ->
               EnumDeclarationDtoBuilder.create()
                   .name("E")

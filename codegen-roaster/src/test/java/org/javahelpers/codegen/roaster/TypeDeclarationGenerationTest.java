@@ -820,28 +820,24 @@ class TypeDeclarationGenerationTest {
   @Test
   void bindsUniqueWildcardProviderUnqualified() throws Exception {
     GenerationTargetDto target =
-        target(
-            "com.example",
-            ClassDeclarationDtoBuilder.create()
-                .name("Dto")
-                .method(
-                    m ->
-                        m.methodName("use")
-                            .methodCodeDto(
-                                c ->
-                                    c.codeFormat(
-                                            """
-                                            Object first = $first.of:T();
-                                            Object second = $second.of:T();
-                                            """)
-                                        .codeArgumentStaticMethod(
-                                            "first.of", "alpha.FirstFactory.of")
-                                        .codeArgumentStaticMethod(
-                                            "second.of", "beta.SecondFactory.of")
-                                        .codeBlockImport(
-                                            StaticImport.starImport(
-                                                TypeName.parse("alpha.FirstFactory")))))
-                .build());
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .method(
+                m ->
+                    m.methodName("use")
+                        .methodCodeDto(
+                            c ->
+                                c.codeFormat(
+                                        """
+                                        Object first = $first.of:T();
+                                        Object second = $second.of:T();
+                                        """)
+                                    .codeArgumentStaticMethod("first.of", "alpha.FirstFactory.of")
+                                    .codeArgumentStaticMethod(
+                                        "second.of", "beta.SecondFactory.of")))
+            .importStatement(StaticImport.starImport(TypeName.parse("alpha.FirstFactory")))
+            .buildTarget();
 
     String generated = generate(target);
 
@@ -877,31 +873,25 @@ class TypeDeclarationGenerationTest {
   @Test
   void qualifiesAmbiguousWildcardProviders() throws Exception {
     GenerationTargetDto target =
-        target(
-            "com.example",
-            ClassDeclarationDtoBuilder.create()
-                .name("Dto")
-                .method(
-                    m ->
-                        m.methodName("use")
-                            .methodCodeDto(
-                                c ->
-                                    c.codeFormat(
-                                            """
-                                            Object first = $first.of:T();
-                                            Object second = $second.of:T();
-                                            """)
-                                        .codeArgumentStaticMethod(
-                                            "first.of", "alpha.FirstFactory.of")
-                                        .codeArgumentStaticMethod(
-                                            "second.of", "beta.SecondFactory.of")
-                                        .codeBlockImport(
-                                            StaticImport.starImport(
-                                                TypeName.parse("alpha.FirstFactory")))
-                                        .codeBlockImport(
-                                            StaticImport.starImport(
-                                                TypeName.parse("beta.SecondFactory")))))
-                .build());
+        ClassDeclarationDtoBuilder.create()
+            .packageName("com.example")
+            .name("Dto")
+            .method(
+                m ->
+                    m.methodName("use")
+                        .methodCodeDto(
+                            c ->
+                                c.codeFormat(
+                                        """
+                                        Object first = $first.of:T();
+                                        Object second = $second.of:T();
+                                        """)
+                                    .codeArgumentStaticMethod("first.of", "alpha.FirstFactory.of")
+                                    .codeArgumentStaticMethod(
+                                        "second.of", "beta.SecondFactory.of")))
+            .importStatement(StaticImport.starImport(TypeName.parse("alpha.FirstFactory")))
+            .importStatement(StaticImport.starImport(TypeName.parse("beta.SecondFactory")))
+            .buildTarget();
 
     String generated = generate(target);
 
@@ -1772,11 +1762,10 @@ class TypeDeclarationGenerationTest {
                         .methodCodeDto(
                             c ->
                                 c.codeFormat(
-                                        "Date date = new Date(0); List<String> list = new ArrayList<>(); Timestamp time = new Timestamp(0);")
-                                    .codeBlockImports(
-                                        RegularImport.starImport("java.util"),
-                                        RegularImport.starImport("java.sql"),
-                                        new RegularImport(java.util.Date.class))))
+                                    "Date date = new Date(0); List<String> list = new ArrayList<>(); Timestamp time = new Timestamp(0);")))
+            .importStatement(RegularImport.starImport("java.util"))
+            .importStatement(RegularImport.starImport("java.sql"))
+            .importStatement(new RegularImport(java.util.Date.class))
             .buildTarget();
     String generated = generate(target);
 
@@ -1791,15 +1780,9 @@ class TypeDeclarationGenerationTest {
         ClassDeclarationDtoBuilder.create()
             .packageName("com.example")
             .name("Dto")
-            .method(
-                m ->
-                    m.methodName("use")
-                        .methodCodeDto(
-                            c ->
-                                c.codeFormat("Date date = null;")
-                                    .codeBlockImports(
-                                        RegularImport.starImport("java.util"),
-                                        RegularImport.starImport("java.sql"))))
+            .method(m -> m.methodName("use").methodCodeDto(c -> c.codeFormat("Date date = null;")))
+            .importStatement(RegularImport.starImport("java.util"))
+            .importStatement(RegularImport.starImport("java.sql"))
             .buildTarget();
     String generated = generate(target);
 

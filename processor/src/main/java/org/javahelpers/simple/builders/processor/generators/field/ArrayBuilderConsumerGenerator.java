@@ -138,7 +138,7 @@ public class ArrayBuilderConsumerGenerator implements MethodGenerator {
 
     BuilderMethodDto methodDto = createBuilderMethod(fieldName, returnBuilderType, context);
     methodDto.addParameter(parameter);
-    methodDto.getMethodCodeDto().addCodeBlockImport(java.util.Arrays.class);
+    methodDto.getCodeBlock().addImport(java.util.Arrays.class);
     if (elementType instanceof TypeNamePrimitive) {
       methodDto.setCode(
           """
@@ -153,7 +153,7 @@ public class ArrayBuilderConsumerGenerator implements MethodGenerator {
               ArrayUtils.toPrimitive(builder.build().toArray(new $elementType:B[0])));
           return this;
           """);
-      methodDto.getMethodCodeDto().addCodeBlockImport(org.apache.commons.lang3.ArrayUtils.class);
+      methodDto.getCodeBlock().addImport(org.apache.commons.lang3.ArrayUtils.class);
     } else {
       methodDto.setCode(
           """

@@ -29,11 +29,8 @@ import static org.javahelpers.codegen.builders.TrackedValue.initialValue;
 import static org.javahelpers.codegen.builders.TrackedValue.unsetValue;
 
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
-import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -41,12 +38,8 @@ import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.javahelpers.codegen.builders.ArrayListBuilder;
-import org.javahelpers.codegen.builders.HashSetBuilder;
 import org.javahelpers.codegen.builders.IBuilderBase;
 import org.javahelpers.codegen.builders.TrackedValue;
-import org.javahelpers.codegen.model.imports.ImportStatement;
-import org.javahelpers.codegen.model.imports.RegularImport;
-import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.method.MethodCodePlaceholder;
 import org.javahelpers.codegen.model.method.MethodCodeStringPlaceholder;
 import org.javahelpers.codegen.model.method.MethodCodeTypePlaceholder;
@@ -69,32 +62,27 @@ import org.javahelpers.codegen.model.type.TypeName;
  * JavadocCodeBlockDto exampleBlock =
  *     JavadocCodeBlockDtoBuilder.create()
  *         .codeArgument(new MethodCodeStringPlaceholder("name", "name"))
- *         .codeBlockImport(new RegularImport(java.util.Objects.class))
  *         .codeFormat(sb -> sb.append("return $name:N;"))
  *         .build();
  * JavadocCodeBlockDto exampleBlockByPackageAndName =
  *     new JavadocCodeBlockDtoBuilder()
  *         .codeArgument("name", "name")
- *         .codeBlockImport(java.util.Objects.class)
  *         .codeFormat(() -> "return $name:N;")
  *         .build();
  * JavadocCodeBlockDto exampleBlockFromTypeName =
  *     new JavadocCodeBlockDtoBuilder(exampleBlock)
  *         .codeArgument("personType", new TypeName("org.example", "Person"))
- *         .codeBlockImport(TypeName.of(java.util.Objects.class))
  *         .codeFormat("%s", "$personType:T person;")
  *         .build();
  * JavadocCodeBlockDto exampleBlockFromConsumer =
  *     JavadocCodeBlockDtoBuilder.create()
  *         .codeArguments(b -> b.add(new MethodCodeStringPlaceholder("name", "name")))
- *         .codeBlockImports(new RegularImport(java.util.Objects.class))
  *         .codeFormat("return $name:N;")
  *         .build();
  * JavadocCodeBlockDto exampleBlockFromSupplier =
  *     JavadocCodeBlockDtoBuilder.create()
  *         .codeFormat("return $name:N;")
  *         .codeArguments(() -> List.of(new MethodCodeStringPlaceholder("name", "name")))
- *         .codeBlockImports(b -> b.add(new RegularImport(java.util.Objects.class)))
  *         .conditional(
  *             () -> Boolean.getBoolean("person.useDisplayName"),
  *             b -> b.codeFormat("return displayName;"))
@@ -102,7 +90,6 @@ import org.javahelpers.codegen.model.type.TypeName;
  * JavadocCodeBlockDto exampleBlockWithCodeArguments =
  *     JavadocCodeBlockDtoBuilder.create()
  *         .codeArguments(new MethodCodeStringPlaceholder("name", "name"))
- *         .codeBlockImports(() -> Set.of(new RegularImport(java.util.Objects.class)))
  *         .conditional(
  *             () -> Boolean.getBoolean("person.useDisplayName"),
  *             b -> b.codeFormat("return displayName;"),
@@ -112,7 +99,6 @@ import org.javahelpers.codegen.model.type.TypeName;
  *     JavadocCodeBlockDtoBuilder.create()
  *         .codeFormat("return $name:N;")
  *         .codeArguments(List.of(new MethodCodeStringPlaceholder("name", "name")))
- *         .codeBlockImports(Set.of(new RegularImport(java.util.Objects.class)))
  *         .build();
  * JavadocCodeBlockDto exampleBlockByClass =
  *     JavadocCodeBlockDtoBuilder.create()
@@ -133,9 +119,6 @@ public final class JavadocCodeBlockDtoBuilder implements IBuilderBase<JavadocCod
 
   /** Tracked value for <code>codeArguments</code>: the replacement collection (not null). */
   private TrackedValue<List<MethodCodePlaceholder<?>>> codeArguments = unsetValue();
-
-  /** Tracked value for <code>codeBlockImports</code>: the replacement collection (not null). */
-  private TrackedValue<Set<ImportStatement>> codeBlockImports = unsetValue();
 
   /** Tracked value for <code>codeFormat</code>: Codeformat. */
   private TrackedValue<String> codeFormat = unsetValue();
@@ -193,7 +176,6 @@ public final class JavadocCodeBlockDtoBuilder implements IBuilderBase<JavadocCod
    */
   public JavadocCodeBlockDtoBuilder(JavadocCodeBlockDto instance) {
     this.codeArguments = initialValue(instance.getCodeArguments());
-    this.codeBlockImports = initialValue(instance.getCodeBlockImports());
     this.codeFormat = initialValue(instance.getCodeFormat());
   }
 
@@ -268,7 +250,6 @@ public final class JavadocCodeBlockDtoBuilder implements IBuilderBase<JavadocCod
    * @return current instance of builder
    */
   public JavadocCodeBlockDtoBuilder codeArgument(String name, TypeName value) {
-    codeBlockImport(value);
     return codeArgument(new MethodCodeTypePlaceholder(name, value));
   }
 
@@ -370,200 +351,6 @@ public final class JavadocCodeBlockDtoBuilder implements IBuilderBase<JavadocCod
   public JavadocCodeBlockDtoBuilder codeArguments(List<MethodCodePlaceholder<?>> codeArguments) {
     this.codeArguments = changedValue(codeArguments);
     return this;
-  }
-
-  /**
-   * Adds a single element to <code>codeBlockImports</code>.
-   *
-   * <p>Configures {@link JavadocCodeBlockDto#getCodeBlockImports()}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * JavadocCodeBlockDto result =
-   *     JavadocCodeBlockDtoBuilder.create()
-   *         .codeFormat("return Objects.requireNonNull(name);")
-   *         .codeBlockImport(new RegularImport(java.util.Objects.class))
-   *         .build();
-   * }</pre>
-   *
-   * @param element the element to add
-   * @return current instance of builder
-   */
-  public JavadocCodeBlockDtoBuilder codeBlockImport(ImportStatement element) {
-    Set<ImportStatement> newCollection;
-    if (this.codeBlockImports.isSet()) {
-      newCollection = new LinkedHashSet<>(this.codeBlockImports.value());
-    } else {
-      newCollection = new LinkedHashSet<>();
-    }
-    newCollection.add(element);
-    this.codeBlockImports = changedValue(newCollection);
-    return this;
-  }
-
-  /**
-   * Adds a code block import for the given class.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * JavadocCodeBlockDto result =
-   *     JavadocCodeBlockDtoBuilder.create()
-   *         .codeFormat("return Objects.requireNonNull(name);")
-   *         .codeBlockImport(java.util.Objects.class)
-   *         .build();
-   * }</pre>
-   *
-   * @param clazz class to import
-   * @return this builder
-   */
-  public JavadocCodeBlockDtoBuilder codeBlockImport(Class<?> clazz) {
-    return codeBlockImport(new RegularImport(TypeName.of(clazz)));
-  }
-
-  /**
-   * Adds a code block import for the given type.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * JavadocCodeBlockDto result =
-   *     JavadocCodeBlockDtoBuilder.create()
-   *         .codeFormat("return Objects.requireNonNull(name);")
-   *         .codeBlockImport(TypeName.of(java.util.Objects.class))
-   *         .build();
-   * }</pre>
-   *
-   * @param typeName type to import
-   * @return this builder
-   */
-  public JavadocCodeBlockDtoBuilder codeBlockImport(TypeName typeName) {
-    ImportStatement.forType(typeName).forEach(this::codeBlockImport);
-    return this;
-  }
-
-  /**
-   * Sets the value for <code>codeBlockImports</code>.
-   *
-   * <p>Configures {@link JavadocCodeBlockDto#getCodeBlockImports()}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * JavadocCodeBlockDto result =
-   *     JavadocCodeBlockDtoBuilder.create()
-   *         .codeFormat("return Objects.requireNonNull(name);")
-   *         .codeBlockImports(new RegularImport(java.util.Objects.class))
-   *         .build();
-   * }</pre>
-   *
-   * @param codeBlockImports the replacement collection (not null)
-   * @return current instance of builder
-   */
-  public JavadocCodeBlockDtoBuilder codeBlockImports(ImportStatement... codeBlockImports) {
-    this.codeBlockImports = changedValue(new LinkedHashSet<>(Arrays.asList(codeBlockImports)));
-    return this;
-  }
-
-  /**
-   * Sets the value for <code>codeBlockImports</code> using a builder consumer that produces the
-   * value.
-   *
-   * <p>Configures {@link JavadocCodeBlockDto#getCodeBlockImports()}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * JavadocCodeBlockDto result =
-   *     JavadocCodeBlockDtoBuilder.create()
-   *         .codeFormat("return Objects.requireNonNull(name);")
-   *         .codeBlockImports(b -> b.add(new RegularImport(java.util.Objects.class)))
-   *         .build();
-   * }</pre>
-   *
-   * @param codeBlockImportsBuilderConsumer consumer providing an instance of a builder for the
-   *     replacement collection (not null)
-   * @return current instance of builder
-   */
-  public JavadocCodeBlockDtoBuilder codeBlockImports(
-      Consumer<HashSetBuilder<ImportStatement>> codeBlockImportsBuilderConsumer) {
-    HashSetBuilder<ImportStatement> builder =
-        this.codeBlockImports.isSet()
-            ? new HashSetBuilder<ImportStatement>(this.codeBlockImports.value())
-            : new HashSetBuilder<ImportStatement>();
-    codeBlockImportsBuilderConsumer.accept(builder);
-    this.codeBlockImports = changedValue(builder.build());
-    return this;
-  }
-
-  /**
-   * Sets the value for <code>codeBlockImports</code> by invoking the provided supplier.
-   *
-   * <p>Configures {@link JavadocCodeBlockDto#getCodeBlockImports()}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * JavadocCodeBlockDto result =
-   *     JavadocCodeBlockDtoBuilder.create()
-   *         .codeFormat("return Objects.requireNonNull(name);")
-   *         .codeBlockImports(() -> Set.of(new RegularImport(java.util.Objects.class)))
-   *         .build();
-   * }</pre>
-   *
-   * @param codeBlockImportsSupplier supplier for the replacement collection (not null)
-   * @return current instance of builder
-   */
-  public JavadocCodeBlockDtoBuilder codeBlockImports(
-      Supplier<Set<ImportStatement>> codeBlockImportsSupplier) {
-    this.codeBlockImports = changedValue(codeBlockImportsSupplier.get());
-    return this;
-  }
-
-  /**
-   * Sets the value for <code>codeBlockImports</code>.
-   *
-   * <p>Configures {@link JavadocCodeBlockDto#getCodeBlockImports()}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * JavadocCodeBlockDto result =
-   *     JavadocCodeBlockDtoBuilder.create()
-   *         .codeFormat("return Objects.requireNonNull(name);")
-   *         .codeBlockImports(Set.of(new RegularImport(java.util.Objects.class)))
-   *         .build();
-   * }</pre>
-   *
-   * @param codeBlockImports the replacement collection (not null)
-   * @return current instance of builder
-   */
-  public JavadocCodeBlockDtoBuilder codeBlockImports(Set<ImportStatement> codeBlockImports) {
-    this.codeBlockImports = changedValue(codeBlockImports);
-    return this;
-  }
-
-  /**
-   * Adds a static import for a method/field used in the code block (shortcut mirroring {@link
-   * CodeTemplateDto#addStaticImport}).
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * JavadocCodeBlockDto result =
-   *     JavadocCodeBlockDtoBuilder.create()
-   *         .codeFormat("return requireNonNull(name);")
-   *         .staticImport(java.util.Objects.class, "requireNonNull")
-   *         .build();
-   * }</pre>
-   *
-   * @param clazz the class containing the static member
-   * @param memberName the name of the static member
-   * @return current instance of builder
-   */
-  public JavadocCodeBlockDtoBuilder staticImport(Class<?> clazz, String memberName) {
-    return codeBlockImport(new StaticImport(TypeName.of(clazz), memberName));
   }
 
   /**
@@ -732,8 +519,6 @@ public final class JavadocCodeBlockDtoBuilder implements IBuilderBase<JavadocCod
     JavadocCodeBlockDto result = new JavadocCodeBlockDto();
     this.codeArguments.ifSet(
         values -> Objects.requireNonNull(values).forEach(result::addCodeArgument));
-    this.codeBlockImports.ifSet(
-        values -> result.getCodeBlockImports().addAll(Objects.requireNonNull(values)));
     this.codeFormat.ifSet(result::setCodeFormat);
     return result;
   }
@@ -748,16 +533,13 @@ public final class JavadocCodeBlockDtoBuilder implements IBuilderBase<JavadocCod
       return false;
     }
     JavadocCodeBlockDtoBuilder that = (JavadocCodeBlockDtoBuilder) o;
-    return new EqualsBuilder()
-        .append(codeBlockImports, that.codeBlockImports)
-        .append(codeFormat, that.codeFormat)
-        .isEquals();
+    return new EqualsBuilder().append(codeFormat, that.codeFormat).isEquals();
   }
 
   @Override
   /** {@inheritDoc} */
   public int hashCode() {
-    return new HashCodeBuilder(17, 37).append(codeBlockImports).append(codeFormat).toHashCode();
+    return new HashCodeBuilder(17, 37).append(codeFormat).toHashCode();
   }
 
   /**
@@ -769,7 +551,6 @@ public final class JavadocCodeBlockDtoBuilder implements IBuilderBase<JavadocCod
   public String toString() {
     return new ToStringBuilder(this)
         .append("codeArguments", this.codeArguments)
-        .append("codeBlockImports", this.codeBlockImports)
         .append("codeFormat", this.codeFormat)
         .toString();
   }

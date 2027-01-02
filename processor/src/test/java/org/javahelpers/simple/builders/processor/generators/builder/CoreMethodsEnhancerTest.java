@@ -43,7 +43,7 @@ class CoreMethodsEnhancerTest {
     builder.addAllFields(List.of(field));
 
     String code =
-        new CoreMethodsEnhancer().createBuildMethod(builder).getMethodCodeDto().getCodeFormat();
+        new CoreMethodsEnhancer().createBuildMethod(builder).getCodeBlock().getCodeFormat();
 
     assertEquals(
         """
@@ -71,7 +71,7 @@ class CoreMethodsEnhancerTest {
     builder.addAllFieldsInConstructor(List.of(field()));
 
     String code =
-        new CoreMethodsEnhancer().createBuildMethod(builder).getMethodCodeDto().getCodeFormat();
+        new CoreMethodsEnhancer().createBuildMethod(builder).getCodeBlock().getCodeFormat();
 
     assertEquals(
         """
@@ -83,7 +83,7 @@ class CoreMethodsEnhancerTest {
   @Test
   void buildMethodAllowsNoFields() {
     String code =
-        new CoreMethodsEnhancer().createBuildMethod(builder()).getMethodCodeDto().getCodeFormat();
+        new CoreMethodsEnhancer().createBuildMethod(builder()).getCodeBlock().getCodeFormat();
 
     assertEquals(
         """

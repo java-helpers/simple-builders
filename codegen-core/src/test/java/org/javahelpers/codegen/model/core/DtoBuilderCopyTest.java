@@ -71,7 +71,6 @@ class DtoBuilderCopyTest {
                 .visibility(AccessModifier.PUBLIC)
                 .literalInitializer("\"value\"")
                 .javadoc(javadoc())
-                .fieldTypeImport(String.class)
                 .annotation(annotation())
                 .build(),
             ClassDeclarationDtoBuilder.create()
@@ -90,13 +89,11 @@ class DtoBuilderCopyTest {
             JavadocCodeBlockDtoBuilder.create()
                 .codeFormat("$value:N")
                 .codeArgument("value", "example")
-                .codeBlockImport(String.class)
                 .build(),
             javadoc(),
             CodeTemplateDtoBuilder.create()
                 .codeFormat("$value:N")
                 .codeArgument("value", "example")
-                .codeBlockImport(String.class)
                 .build(),
             constructor(),
             body(),
@@ -261,11 +258,7 @@ class DtoBuilderCopyTest {
         JavadocDtoBuilder.create()
             .description("100% literal")
             .tag("return", "a value")
-            .exampleUsageCodeBlock(
-                b ->
-                    b.codeFormat("$value:N")
-                        .codeArgument("value", "example")
-                        .codeBlockImport(String.class))
+            .exampleUsageCodeBlock(b -> b.codeFormat("$value:N").codeArgument("value", "example"))
             .build();
     result.setDescription("A value");
     return result;
@@ -287,7 +280,6 @@ class DtoBuilderCopyTest {
     return MethodCodeDtoBuilder.create()
         .codeFormat("return $value:N;")
         .codeArgument("value", "example")
-        .codeBlockImport(String.class)
         .build();
   }
 

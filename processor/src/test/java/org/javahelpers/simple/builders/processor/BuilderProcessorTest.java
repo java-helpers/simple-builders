@@ -48,6 +48,36 @@ import org.junit.jupiter.params.provider.ValueSource;
 /** Tests for the {@link BuilderProcessor} class. */
 class BuilderProcessorTest {
 
+  /**
+   * Snippet imports authored in the builder domain must reach the compilation unit from every place
+   * they can occur (issue #580): field initializers ({@code unsetValue}), constructor code blocks
+   * ({@code initialValue}) and method code blocks ({@code changedValue}).
+   */
+  @Test
+  void shouldHoistSnippetImportsFromFieldsConstructorsAndMethodsIntoCompilationUnit() {
+    Compilation compilation =
+        ProcessorTestUtils.createCompiler()
+            .compile(
+                ProcessorTestUtils.forSource(
+                    """
+                    package test;
+                    import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
+                    @SimpleBuilder
+                    public class ImportHoistingDto {
+                      private String value;
+                      public String getValue() { return value; }
+                      public void setValue(String value) { this.value = value; }
+                    }
+                    """));
+    assertThat(compilation).succeeded();
+    String generated = loadGeneratedSource(compilation, "ImportHoistingDtoBuilder");
+    ProcessorAsserts.assertContaining(
+        generated,
+        "import static org.javahelpers.simple.builders.core.util.TrackedValue.unsetValue;",
+        "import static org.javahelpers.simple.builders.core.util.TrackedValue.initialValue;",
+        "import static org.javahelpers.simple.builders.core.util.TrackedValue.changedValue;");
+  }
+
   @ParameterizedTest
   @ValueSource(
       strings = {
@@ -370,7 +400,7 @@ class BuilderProcessorTest {
         "[DEBUG] simple-builders: │  ├─ Finalizing builder definition",
         "[DEBUG] simple-builders: │  │  ├─ Resolving method conflicts",
         "[DEBUG] simple-builders: │  │  │  └─ Resolved: 10 signatures, 0 conflicts, 0 methods removed",
-        "[DEBUG] simple-builders: │  │  └─ Finalized: 1 class fields, 5 builder-level methods, 2 constructors",
+        "[DEBUG] simple-builders: │  │  └─ Finalized: 1 builder fields, 5 builder-level methods, 2 constructors",
         "[DEBUG] simple-builders: │  └─ Builder definition extracted: VerboseTestBuilder",
         // Round 1 — code generation
         "[DEBUG] simple-builders: Generating targets for: VerboseTest",

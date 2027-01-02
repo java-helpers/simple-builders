@@ -145,14 +145,12 @@ class ProcessorDtoBuilderCopyTest {
     BuilderMethodDto source = method();
     BuilderMethodDtoBuilder builder = new BuilderMethodDtoBuilder(source).code("replacement");
     BuilderMethodDto copy = builder.build();
-    assertEquals("replacement", copy.getMethodCodeDto().getCodeFormat());
-    assertEquals("return $value:N;", source.getMethodCodeDto().getCodeFormat());
+    assertEquals("replacement", copy.getCodeBlock().getCodeFormat());
+    assertEquals("return $value:N;", source.getCodeBlock().getCodeFormat());
+    assertEquals(source.getCodeBlock().getCodeArguments(), copy.getCodeBlock().getCodeArguments());
     assertEquals(
-        source.getMethodCodeDto().getCodeArguments(), copy.getMethodCodeDto().getCodeArguments());
-    assertEquals(
-        source.getMethodCodeDto().getCodeBlockImports(),
-        copy.getMethodCodeDto().getCodeBlockImports());
-    assertNotSame(copy.getMethodCodeDto(), builder.build().getMethodCodeDto());
+        source.getCodeBlock().getSnippetImports(), copy.getCodeBlock().getSnippetImports());
+    assertNotSame(copy.getCodeBlock(), builder.build().getCodeBlock());
   }
 
   private static void assertUnset(Object builder, String name) throws Exception {
@@ -252,7 +250,7 @@ class ProcessorDtoBuilderCopyTest {
             .annotation(annotation())
             .build();
     dto.addArgument("value", "payload");
-    dto.getMethodCodeDto().addCodeBlockImport(String.class);
+    dto.getCodeBlock().addImport(String.class);
     return dto;
   }
 

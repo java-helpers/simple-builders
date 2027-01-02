@@ -163,7 +163,7 @@ public class AddToMapGenerator implements MethodGenerator {
     methodDto.addArgument("mapImpl", mapImplType);
     methodDto.addArgument("fieldName", fieldNameInBuilder);
     methodDto.addStaticMethodArgument(TRACKED_VALUE_CHANGED_VALUE);
-    methodDto.getMethodCodeDto().addCodeBlockImport(mapImplType);
+    methodDto.getCodeBlock().addImport(mapImplType);
     methodDto.setPriority(BuilderMethodDto.PRIORITY_MEDIUM);
 
     methodDto.setJavadoc(

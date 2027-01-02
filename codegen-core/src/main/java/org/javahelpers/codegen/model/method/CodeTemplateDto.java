@@ -26,18 +26,13 @@ package org.javahelpers.codegen.model.method;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Set;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apache.commons.lang3.builder.ToStringStyle;
-import org.javahelpers.codegen.model.imports.ImportStatement;
-import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.type.TypeName;
-import org.javahelpers.codegen.model.type.TypeNameGeneric;
 
 /**
  * Base DTO for holding code template information with placeholders.
@@ -53,9 +48,6 @@ public class CodeTemplateDto {
 
   /** List of placeholders in CodeFormat. Containing dynamic values too. */
   private final List<MethodCodePlaceholder<?>> codeArguments = new ArrayList<>();
-
-  /** Types used in the code body that aren't covered by arguments. */
-  private final Set<ImportStatement> codeBlockImports = new LinkedHashSet<>();
 
   /**
    * Appends additional code to the existing code format with string formatting support.
@@ -108,7 +100,6 @@ public class CodeTemplateDto {
    */
   public void addArgument(String name, TypeName value) {
     codeArguments.add(new MethodCodeTypePlaceholder(name, value));
-    addCodeBlockImport(value);
   }
 
   /**
@@ -144,67 +135,10 @@ public class CodeTemplateDto {
 
   private void addStaticMethodReference(MethodCodeStaticMethodReference reference) {
     codeArguments.add(reference);
-    codeBlockImports.add(new StaticImport(reference.getValue(), reference.getMethodName()));
   }
 
   public void addCodeArgument(MethodCodePlaceholder<?> placeholder) {
     codeArguments.add(placeholder);
-  }
-
-  /**
-   * Returns the set of imports used in the code body that aren't covered by arguments.
-   *
-   * @return set of imports used in code body
-   */
-  public Set<ImportStatement> getCodeBlockImports() {
-    return codeBlockImports;
-  }
-
-  /**
-   * Adding an import for a type used in the code block.
-   *
-   * @param typeName type to import
-   */
-  public void addCodeBlockImport(TypeName typeName) {
-    this.codeBlockImports.addAll(ImportStatement.forType(typeName));
-  }
-
-  /**
-   * Adding an import for a type used in the code block (convenience overload accepting Class).
-   *
-   * @param clazz the class to import
-   */
-  public void addCodeBlockImport(Class<?> clazz) {
-    addCodeBlockImport(TypeName.of(clazz));
-  }
-
-  /**
-   * Adds a static import for a method/field used in the code block (convenience method).
-   *
-   * @param clazz the class containing the static member
-   * @param memberName the name of the static member
-   */
-  public void addStaticImport(Class<?> clazz, String memberName) {
-    this.codeBlockImports.add(new StaticImport(TypeName.of(clazz), memberName));
-  }
-
-  /**
-   * Adds type imports for a TypeName and its generic type arguments (convenience method).
-   *
-   * @param type the type to add imports for
-   */
-  public void addTypeImports(TypeName type) {
-    if (type == null) {
-      return;
-    }
-
-    // Add the main type
-    addCodeBlockImport(type);
-
-    // Add generic type arguments recursively
-    if (type instanceof TypeNameGeneric genericType) {
-      genericType.getInnerTypeArguments().forEach(this::addTypeImports);
-    }
   }
 
   /**
@@ -252,17 +186,12 @@ public class CodeTemplateDto {
     return new EqualsBuilder()
         .append(codeFormat, that.codeFormat)
         .append(codeArguments, that.codeArguments)
-        .append(codeBlockImports, that.codeBlockImports)
         .isEquals();
   }
 
   @Override
   public int hashCode() {
-    return new HashCodeBuilder(17, 37)
-        .append(codeFormat)
-        .append(codeArguments)
-        .append(codeBlockImports)
-        .toHashCode();
+    return new HashCodeBuilder(17, 37).append(codeFormat).append(codeArguments).toHashCode();
   }
 
   @Override
@@ -270,7 +199,6 @@ public class CodeTemplateDto {
     return new ToStringBuilder(this, ToStringStyle.SHORT_PREFIX_STYLE)
         .append("codeFormat", codeFormat)
         .append("codeArguments", codeArguments)
-        .append("codeBlockImports", codeBlockImports)
         .toString();
   }
 }

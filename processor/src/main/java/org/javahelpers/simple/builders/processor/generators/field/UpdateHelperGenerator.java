@@ -186,7 +186,7 @@ public class UpdateHelperGenerator implements MethodGenerator {
     methodDto.addStaticMethodArgument(TRACKED_VALUE_CHANGED_VALUE);
     methodDto.addArgument("illegalStateException", map2TypeName(IllegalStateException.class));
     methodDto.addArgument("applyMethod", applyMethod);
-    methodDto.getMethodCodeDto().addCodeBlockImport(IllegalStateException.class);
+    methodDto.getCodeBlock().addImport(IllegalStateException.class);
     methodDto.setPriority(BuilderMethodDto.PRIORITY_LOW);
     String description =
         """

@@ -44,8 +44,6 @@ import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
-import org.javahelpers.codegen.model.method.MethodCodeDto;
-import org.javahelpers.codegen.model.method.MethodCodeDtoBuilder;
 import org.javahelpers.codegen.model.method.MethodParameterDto;
 import org.javahelpers.codegen.model.method.MethodParameterDtoBuilder;
 import org.javahelpers.codegen.model.type.GenericParameterDto;
@@ -328,7 +326,7 @@ public final class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethod
 
   private TrackedValue<List<AnnotationDto>> annotations = unsetValue();
 
-  private TrackedValue<MethodCodeDto> methodCodeDto = unsetValue();
+  private TrackedValue<CodeBlockDto> methodCodeDto = unsetValue();
 
   /**
    * Creating a new builder for {@code
@@ -389,7 +387,7 @@ public final class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethod
     this.constructorField = initialValue(instance.isConstructorField());
     this.exampleChainFragment = initialValue(instance.getExampleChainFragment());
     this.javadoc = initialValue(instance.getJavadoc());
-    this.methodCodeDto = initialValue(instance.getMethodCodeDto());
+    this.methodCodeDto = initialValue(instance.getCodeBlock());
     this.modifier = initialValueOf(instance.getModifier());
     this.ordering = initialValue(instance.getOrdering());
     this.priority = initialValue(instance.getPriority());
@@ -1450,14 +1448,11 @@ public final class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethod
    *     methodCodeDto
    * @return current instance of builder
    */
-  public BuilderMethodDtoBuilder methodCodeDto(
-      Consumer<MethodCodeDtoBuilder> methodCodeDtoBuilderConsumer) {
-    MethodCodeDtoBuilder builder =
-        this.methodCodeDto.isSet()
-            ? new MethodCodeDtoBuilder(this.methodCodeDto.value())
-            : MethodCodeDtoBuilder.create();
-    methodCodeDtoBuilderConsumer.accept(builder);
-    this.methodCodeDto = changedValue(builder.build());
+  public BuilderMethodDtoBuilder methodCodeDto(Consumer<CodeBlockDto> methodCodeDtoConsumer) {
+    CodeBlockDto block =
+        this.methodCodeDto.isSet() ? this.methodCodeDto.value() : new CodeBlockDto();
+    methodCodeDtoConsumer.accept(block);
+    this.methodCodeDto = changedValue(block);
     return this;
   }
 
@@ -1480,7 +1475,7 @@ public final class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethod
    * @param methodCodeDto methodCodeDto
    * @return current instance of builder
    */
-  public BuilderMethodDtoBuilder methodCodeDto(MethodCodeDto methodCodeDto) {
+  public BuilderMethodDtoBuilder methodCodeDto(CodeBlockDto methodCodeDto) {
     this.methodCodeDto = changedValue(methodCodeDto);
     return this;
   }
@@ -2198,9 +2193,9 @@ public final class BuilderMethodDtoBuilder implements IBuilderBase<BuilderMethod
         new BuilderMethodDto(this.methodName.value(), this.returnType.value());
     this.methodCodeDto.ifSet(
         body -> {
-          result.getMethodCodeDto().setCodeFormat(body.getCodeFormat());
-          body.getCodeArguments().forEach(result.getMethodCodeDto()::addCodeArgument);
-          result.getMethodCodeDto().getCodeBlockImports().addAll(body.getCodeBlockImports());
+          result.getCodeBlock().setCodeFormat(body.getCodeFormat());
+          body.getCodeArguments().forEach(result.getCodeBlock()::addCodeArgument);
+          result.getCodeBlock().addAllSnippetImports(body.getSnippetImports());
         });
     this.code.ifSet(result::setCode);
     this.constructorField.ifSet(result::setConstructorField);

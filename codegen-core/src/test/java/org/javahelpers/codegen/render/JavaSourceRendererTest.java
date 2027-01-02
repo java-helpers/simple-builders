@@ -544,12 +544,6 @@ class JavaSourceRendererTest {
             .codeArgument("name", "result")
             .build();
     assertEquals(
-        List.of(
-            new RegularImport(TypeName.of(List.class)),
-            new StaticImport(new TypeName("java.util", "Collections"), "emptyList"),
-            new StaticImport(new TypeName("example", "Factory"), "copy")),
-        List.copyOf(code.getCodeBlockImports()));
-    assertEquals(
         "List values = emptyList(); return Factory.copy(values, \"result\");",
         JavaSourceRenderer.resolveCodeTemplate(
             code,
@@ -574,7 +568,6 @@ class JavaSourceRendererTest {
         IllegalArgumentException.class,
         () -> code.addStaticMethodArgument("factory.create", "create"));
     assertEquals(List.of(), code.getCodeArguments());
-    assertEquals(0, code.getCodeBlockImports().size());
     CodeTemplateDtoBuilder builder = CodeTemplateDtoBuilder.create();
     assertThrows(
         IllegalArgumentException.class,

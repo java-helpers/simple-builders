@@ -178,7 +178,7 @@ public class AddToCollectionGenerator implements MethodGenerator {
     methodDto.addArgument("elementType", elementType);
     methodDto.addArgument("fieldName", field.getFieldNameInBuilder());
     methodDto.addStaticMethodArgument(TRACKED_VALUE_CHANGED_VALUE);
-    methodDto.getMethodCodeDto().addCodeBlockImport(java.util.Arrays.class);
+    methodDto.getCodeBlock().addImport(java.util.Arrays.class);
     methodDto.setPriority(BuilderMethodDto.PRIORITY_MEDIUM);
 
     methodDto.setJavadoc(
@@ -258,7 +258,7 @@ public class AddToCollectionGenerator implements MethodGenerator {
     methodDto.addArgument("fieldName", fieldNameInBuilder);
     methodDto.addArgument("elementType", elementType);
     methodDto.addStaticMethodArgument(TRACKED_VALUE_CHANGED_VALUE);
-    methodDto.getMethodCodeDto().addCodeBlockImport(collectionImplType);
+    methodDto.getCodeBlock().addImport(collectionImplType);
     methodDto.setPriority(BuilderMethodDto.PRIORITY_MEDIUM);
 
     methodDto.setJavadoc(

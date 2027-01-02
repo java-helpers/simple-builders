@@ -35,12 +35,11 @@ import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
-import org.javahelpers.codegen.model.method.MethodCodeDto;
-import org.javahelpers.codegen.model.method.MethodCodeStaticMethodReference;
 import org.javahelpers.codegen.model.method.MethodDto;
 import org.javahelpers.codegen.model.method.MethodParameterDto;
 import org.javahelpers.codegen.model.type.GenericParameterDto;
 import org.javahelpers.codegen.model.type.TypeName;
+import org.javahelpers.simple.builders.processor.model.method.CodeBlockArgument.StaticMethodArgument;
 import org.javahelpers.simple.builders.processor.util.BuilderSignatures;
 
 /**
@@ -95,8 +94,8 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
   /** List of generic type parameters for the method (e.g., <T, K, V>). */
   private final List<GenericParameterDto> genericParameters = new ArrayList<>();
 
-  /** Definition of inner implementation for method. */
-  private final MethodCodeDto methodCodeDto = new MethodCodeDto();
+  /** Definition of inner implementation for method, with the imports the snippet needs. */
+  private final CodeBlockDto codeBlock = new CodeBlockDto();
 
   /**
    * Fluent-chain fragment describing how this method is invoked in Javadoc examples (e.g., {@code
@@ -194,7 +193,7 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
    * @param codeFormat Codeformat with placeholders
    */
   public void setCode(String codeFormat) {
-    methodCodeDto.setCodeFormat(codeFormat);
+    codeBlock.setCodeFormat(codeFormat);
   }
 
   /**
@@ -204,7 +203,7 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
    * @param value dynamic value of placeholder
    */
   public void addArgument(String name, String value) {
-    methodCodeDto.addArgument(name, value);
+    codeBlock.addArgument(name, value);
   }
 
   /**
@@ -214,7 +213,7 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
    * @param value dynamic value of placeholder
    */
   public void addArgument(String name, TypeName value) {
-    methodCodeDto.addArgument(name, value);
+    codeBlock.addArgument(name, value);
   }
 
   /**
@@ -225,7 +224,7 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
    * @param methodName name of the static method
    */
   public void addArgument(String name, TypeName owner, String methodName) {
-    methodCodeDto.addArgument(name, owner, methodName);
+    codeBlock.addArgument(name, owner, methodName);
   }
 
   /**
@@ -236,7 +235,7 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
    * @throws IllegalArgumentException if the owner or method name is missing
    */
   public void addStaticMethodArgument(String name, String qualifiedMethod) {
-    methodCodeDto.addStaticMethodArgument(name, qualifiedMethod);
+    codeBlock.addStaticMethodArgument(name, qualifiedMethod);
   }
 
   /**
@@ -244,17 +243,17 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
    *
    * @param reference static method reference carrying placeholder name, owner type and method name
    */
-  public void addStaticMethodArgument(MethodCodeStaticMethodReference reference) {
-    methodCodeDto.addStaticMethodArgument(reference);
+  public void addStaticMethodArgument(StaticMethodArgument reference) {
+    codeBlock.addStaticMethodArgument(reference);
   }
 
   /**
    * Getter for inner implementation of method.
    *
-   * @return {@code MethodCodeDto} containing definition of implementation
+   * @return {@code CodeBlockDto} containing definition of implementation
    */
-  public MethodCodeDto getMethodCodeDto() {
-    return methodCodeDto;
+  public CodeBlockDto getCodeBlock() {
+    return codeBlock;
   }
 
   /**
@@ -297,7 +296,7 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
    * @return true if the method has a code block, false otherwise
    */
   public boolean hasCode() {
-    return methodCodeDto.hasCode();
+    return codeBlock.hasCode();
   }
 
   /**
@@ -660,7 +659,7 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
         .append(annotations, that.annotations)
         .append(parameters, that.parameters)
         .append(genericParameters, that.genericParameters)
-        .append(methodCodeDto, that.methodCodeDto)
+        .append(codeBlock, that.codeBlock)
         .append(exampleChainFragment, that.exampleChainFragment)
         .append(sourceFieldName, that.sourceFieldName)
         .append(sourceDescription, that.sourceDescription)
@@ -682,7 +681,7 @@ public class BuilderMethodDto implements BuilderMethodDtoBuilder.With {
         .append(annotations)
         .append(parameters)
         .append(genericParameters)
-        .append(methodCodeDto)
+        .append(codeBlock)
         .append(exampleChainFragment)
         .append(sourceFieldName)
         .append(sourceDescription)

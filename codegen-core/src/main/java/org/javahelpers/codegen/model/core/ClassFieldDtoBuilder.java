@@ -29,27 +29,19 @@ import static org.javahelpers.codegen.builders.TrackedValue.initialValue;
 import static org.javahelpers.codegen.builders.TrackedValue.unsetValue;
 
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Objects;
-import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
-import org.javahelpers.codegen.builders.HashSetBuilder;
 import org.javahelpers.codegen.builders.IBuilderBase;
 import org.javahelpers.codegen.builders.TrackedValue;
 import org.javahelpers.codegen.enums.AccessModifier;
 import org.javahelpers.codegen.model.annotation.AnnotationDto;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.expression.ValueExpression;
-import org.javahelpers.codegen.model.imports.ImportStatement;
-import org.javahelpers.codegen.model.imports.RegularImport;
-import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.method.CodeTemplateDtoBuilder;
@@ -80,8 +72,6 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
  *         .conditional(
  *             () -> Boolean.getBoolean("person.useBirthDateAlias"), b -> b.fieldName("DATES_OF_BIRTH"))
  *         .fieldType(() -> TypeNameList.of(java.time.LocalDate.class))
- *         .fieldTypeImport(new RegularImport(java.time.LocalDate.class))
- *         .staticImport(java.util.Collections.class, "emptyList")
  *         .annotation(Deprecated.class)
  *         .annotation(
  *             b -> b.annotationType("com.example", "Validate").addMemberString("since", "2.0"))
@@ -99,8 +89,6 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
  *             b -> b.fieldName("DATES_OF_BIRTH"),
  *             b -> b.fieldName("BIRTH_DATES"))
  *         .fieldType(TypeNameList.of(java.time.LocalDate.class))
- *         .fieldTypeImport(java.time.LocalDate.class)
- *         .staticImport(TypeName.of(java.util.Collections.class), "emptyList")
  *         .isFinal(true)
  *         .isStatic(true)
  *         .javadoc(
@@ -112,7 +100,6 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
  *     new ClassFieldDtoBuilder(birthDateField)
  *         .fieldName(sb -> sb.append("BIRTH_DATE"))
  *         .fieldType(java.time.LocalDate.class)
- *         .fieldTypeImport("java.time", "LocalDate")
  *         .javadoc(JavadocDtoBuilder.create().description("The person's birth date.").build())
  *         .literalInitializer("%s", "java.time.LocalDate.of(1815, 12, 10)")
  *         .build();
@@ -120,14 +107,12 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
  *     ClassFieldDtoBuilder.create()
  *         .fieldName(() -> "birthDate")
  *         .fieldType("java.time", "LocalDate")
- *         .fieldTypeImport(TypeName.of(java.time.LocalDate.class))
  *         .literalInitializer("java.time.LocalDate.of(1815, 12, 10)")
  *         .build();
  * ClassFieldDto birthDatesArrayField =
  *     ClassFieldDtoBuilder.create()
  *         .fieldName("%s", "birthDates")
  *         .fieldTypeArray(java.time.LocalDate.class)
- *         .fieldTypeImports(new RegularImport(java.time.LocalDate.class))
  *         .literalInitializer(
  *             new ValueExpression("new java.time.LocalDate[0]", ValueExpression.Kind.RAW))
  *         .build();
@@ -135,19 +120,16 @@ import org.javahelpers.codegen.model.type.TypeNameSet;
  *     ClassFieldDtoBuilder.create()
  *         .fieldName("birthDates")
  *         .fieldTypeArray(TypeName.of(java.time.LocalDate.class))
- *         .fieldTypeImports(b -> b.add(new RegularImport(java.time.LocalDate.class)))
  *         .build();
  * ClassFieldDto genericBirthDatesField =
  *     ClassFieldDtoBuilder.create()
  *         .fieldName("birthDates")
  *         .fieldTypeGeneric(List.class, java.time.LocalDate.class)
- *         .fieldTypeImports(() -> Set.of(new RegularImport(java.time.LocalDate.class)))
  *         .build();
  * ClassFieldDto genericBirthDatesFieldFromTypeName =
  *     ClassFieldDtoBuilder.create()
  *         .fieldName("birthDates")
  *         .fieldTypeGeneric(TypeName.of(List.class), TypeName.of(java.time.LocalDate.class))
- *         .fieldTypeImports(Set.of(new RegularImport(java.time.LocalDate.class)))
  *         .build();
  * ClassFieldDto birthDatesField =
  *     ClassFieldDtoBuilder.create()
@@ -210,9 +192,6 @@ public final class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
 
   /** Tracked value for <code>fieldType</code>: fieldType. */
   private TrackedValue<TypeName> fieldType = unsetValue();
-
-  /** Tracked value for <code>fieldTypeImports</code>: the replacement collection (not null). */
-  private TrackedValue<Set<ImportStatement>> fieldTypeImports = unsetValue();
 
   /** Tracked value for <code>javadoc</code>: javadoc. */
   private TrackedValue<JavadocDto> javadoc = unsetValue();
@@ -280,7 +259,6 @@ public final class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
     this.annotations = initialValue(instance.getAnnotations());
     this.fieldName = initialValue(instance.getFieldName());
     this.fieldType = initialValue(instance.getFieldType());
-    this.fieldTypeImports = initialValue(instance.getFieldTypeImports());
     this.javadoc = initialValue(instance.getJavadoc());
     this.literalInitializer = initialValue(instance.getLiteralInitializer());
     this.visibility = initialValue(instance.getVisibility());
@@ -760,208 +738,6 @@ public final class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
   }
 
   /**
-   * Adds a single element to <code>fieldTypeImports</code>.
-   *
-   * <p>Configures {@link ClassFieldDto#getFieldTypeImports()}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * ClassFieldDto result =
-   *     ClassFieldDtoBuilder.create()
-   *         .fieldName("birthDate")
-   *         .fieldType(java.time.LocalDate.class)
-   *         .fieldTypeImport(new RegularImport(java.time.LocalDate.class))
-   *         .build();
-   * }</pre>
-   *
-   * @param element the element to add
-   * @return current instance of builder
-   */
-  public ClassFieldDtoBuilder fieldTypeImport(ImportStatement element) {
-    Set<ImportStatement> newCollection;
-    if (this.fieldTypeImports.isSet()) {
-      newCollection = new LinkedHashSet<>(this.fieldTypeImports.value());
-    } else {
-      newCollection = new LinkedHashSet<>();
-    }
-    newCollection.add(element);
-    this.fieldTypeImports = changedValue(newCollection);
-    return this;
-  }
-
-  /**
-   * Adds an import for the field type for the given class.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * ClassFieldDto result =
-   *     ClassFieldDtoBuilder.create()
-   *         .fieldName("birthDate")
-   *         .fieldType(java.time.LocalDate.class)
-   *         .fieldTypeImport(java.time.LocalDate.class)
-   *         .build();
-   * }</pre>
-   *
-   * @param clazz class to import
-   * @return this builder
-   */
-  public ClassFieldDtoBuilder fieldTypeImport(Class<?> clazz) {
-    return fieldTypeImport(new RegularImport(TypeName.of(clazz)));
-  }
-
-  /**
-   * Adds an import of the type with the given package and class name to the collection of <code>
-   * fieldTypeImports</code>.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * ClassFieldDto result =
-   *     ClassFieldDtoBuilder.create()
-   *         .fieldName("birthDate")
-   *         .fieldType(java.time.LocalDate.class)
-   *         .fieldTypeImport("java.time", "LocalDate")
-   *         .build();
-   * }</pre>
-   *
-   * @param packageName package of the type to import
-   * @param className simple name of the type to import
-   * @return this builder instance
-   */
-  public ClassFieldDtoBuilder fieldTypeImport(String packageName, String className) {
-    return fieldTypeImport(new TypeName(packageName, className));
-  }
-
-  /**
-   * Adds an import for the field type for the given type.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * ClassFieldDto result =
-   *     ClassFieldDtoBuilder.create()
-   *         .fieldName("birthDate")
-   *         .fieldType(java.time.LocalDate.class)
-   *         .fieldTypeImport(TypeName.of(java.time.LocalDate.class))
-   *         .build();
-   * }</pre>
-   *
-   * @param typeName type to import
-   * @return this builder
-   */
-  public ClassFieldDtoBuilder fieldTypeImport(TypeName typeName) {
-    ImportStatement.forType(typeName).forEach(this::fieldTypeImport);
-    return this;
-  }
-
-  /**
-   * Sets the value for <code>fieldTypeImports</code>.
-   *
-   * <p>Configures {@link ClassFieldDto#getFieldTypeImports()}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * ClassFieldDto result =
-   *     ClassFieldDtoBuilder.create()
-   *         .fieldName("birthDate")
-   *         .fieldType(java.time.LocalDate.class)
-   *         .fieldTypeImports(new RegularImport(java.time.LocalDate.class))
-   *         .build();
-   * }</pre>
-   *
-   * @param fieldTypeImports the replacement collection (not null)
-   * @return current instance of builder
-   */
-  public ClassFieldDtoBuilder fieldTypeImports(ImportStatement... fieldTypeImports) {
-    this.fieldTypeImports = changedValue(new LinkedHashSet<>(Arrays.asList(fieldTypeImports)));
-    return this;
-  }
-
-  /**
-   * Sets the value for <code>fieldTypeImports</code> using a builder consumer that produces the
-   * value.
-   *
-   * <p>Configures {@link ClassFieldDto#getFieldTypeImports()}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * ClassFieldDto result =
-   *     ClassFieldDtoBuilder.create()
-   *         .fieldName("birthDate")
-   *         .fieldType(java.time.LocalDate.class)
-   *         .fieldTypeImports(b -> b.add(new RegularImport(java.time.LocalDate.class)))
-   *         .build();
-   * }</pre>
-   *
-   * @param fieldTypeImportsBuilderConsumer consumer providing an instance of a builder for the
-   *     replacement collection (not null)
-   * @return current instance of builder
-   */
-  public ClassFieldDtoBuilder fieldTypeImports(
-      Consumer<HashSetBuilder<ImportStatement>> fieldTypeImportsBuilderConsumer) {
-    HashSetBuilder<ImportStatement> builder =
-        this.fieldTypeImports.isSet()
-            ? new HashSetBuilder<ImportStatement>(this.fieldTypeImports.value())
-            : new HashSetBuilder<ImportStatement>();
-    fieldTypeImportsBuilderConsumer.accept(builder);
-    this.fieldTypeImports = changedValue(builder.build());
-    return this;
-  }
-
-  /**
-   * Sets the value for <code>fieldTypeImports</code> by invoking the provided supplier.
-   *
-   * <p>Configures {@link ClassFieldDto#getFieldTypeImports()}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * ClassFieldDto result =
-   *     ClassFieldDtoBuilder.create()
-   *         .fieldName("birthDate")
-   *         .fieldType(java.time.LocalDate.class)
-   *         .fieldTypeImports(() -> Set.of(new RegularImport(java.time.LocalDate.class)))
-   *         .build();
-   * }</pre>
-   *
-   * @param fieldTypeImportsSupplier supplier for the replacement collection (not null)
-   * @return current instance of builder
-   */
-  public ClassFieldDtoBuilder fieldTypeImports(
-      Supplier<Set<ImportStatement>> fieldTypeImportsSupplier) {
-    this.fieldTypeImports = changedValue(fieldTypeImportsSupplier.get());
-    return this;
-  }
-
-  /**
-   * Sets the value for <code>fieldTypeImports</code>.
-   *
-   * <p>Configures {@link ClassFieldDto#getFieldTypeImports()}.
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * ClassFieldDto result =
-   *     ClassFieldDtoBuilder.create()
-   *         .fieldName("birthDate")
-   *         .fieldType(java.time.LocalDate.class)
-   *         .fieldTypeImports(Set.of(new RegularImport(java.time.LocalDate.class)))
-   *         .build();
-   * }</pre>
-   *
-   * @param fieldTypeImports the replacement collection (not null)
-   * @return current instance of builder
-   */
-  public ClassFieldDtoBuilder fieldTypeImports(Set<ImportStatement> fieldTypeImports) {
-    this.fieldTypeImports = changedValue(fieldTypeImports);
-    return this;
-  }
-
-  /**
    * Sets <code>fieldType</code> to a TypeNameList built from the given list element type.
    *
    * <h4>Example:</h4>
@@ -1081,54 +857,6 @@ public final class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
    */
   public ClassFieldDtoBuilder fieldTypeSet(TypeName elementType) {
     return fieldType(TypeNameSet.of(elementType));
-  }
-
-  /**
-   * Adds a static import for a method/field used in the field initializer (shortcut mirroring
-   * {@link ClassFieldDto#addStaticImport(Class, String)}).
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * ClassFieldDto result =
-   *     ClassFieldDtoBuilder.create()
-   *         .fieldName("aliases")
-   *         .fieldTypeList(String.class)
-   *         .literalInitializer("emptyList()")
-   *         .staticImport(java.util.Collections.class, "emptyList")
-   *         .build();
-   * }</pre>
-   *
-   * @param clazz the class containing the static member
-   * @param memberName the name of the static member
-   * @return current instance of builder
-   */
-  public ClassFieldDtoBuilder staticImport(Class<?> clazz, String memberName) {
-    return fieldTypeImport(new StaticImport(TypeName.of(clazz), memberName));
-  }
-
-  /**
-   * Adds a static import for a method/field used in the field initializer (shortcut mirroring
-   * {@link ClassFieldDto#addStaticImport(TypeName, String)}).
-   *
-   * <h4>Example:</h4>
-   *
-   * <pre>{@code
-   * ClassFieldDto result =
-   *     ClassFieldDtoBuilder.create()
-   *         .fieldName("aliases")
-   *         .fieldTypeList(String.class)
-   *         .literalInitializer("emptyList()")
-   *         .staticImport(TypeName.of(java.util.Collections.class), "emptyList")
-   *         .build();
-   * }</pre>
-   *
-   * @param type the type containing the static member
-   * @param memberName the name of the static member
-   * @return current instance of builder
-   */
-  public ClassFieldDtoBuilder staticImport(TypeName type, String memberName) {
-    return fieldTypeImport(new StaticImport(type, memberName));
   }
 
   /**
@@ -1530,8 +1258,6 @@ public final class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
     this.isFinal.ifSet(result::setFinal);
     this.isStatic.ifSet(result::setStatic);
     this.fieldType.ifSet(result::setFieldType);
-    this.fieldTypeImports.ifSet(
-        values -> result.getFieldTypeImports().addAll(Objects.requireNonNull(values)));
     this.javadoc.ifSet(result::setJavadoc);
     this.literalInitializer.ifSet(result::setLiteralInitializer);
     this.visibility.ifSet(result::setVisibility);
@@ -1581,7 +1307,6 @@ public final class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
         .append(isFinal, that.isFinal)
         .append(isStatic, that.isStatic)
         .append(fieldType, that.fieldType)
-        .append(fieldTypeImports, that.fieldTypeImports)
         .append(javadoc, that.javadoc)
         .append(literalInitializer, that.literalInitializer)
         .append(visibility, that.visibility)
@@ -1596,7 +1321,6 @@ public final class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
         .append(isFinal)
         .append(isStatic)
         .append(fieldType)
-        .append(fieldTypeImports)
         .append(javadoc)
         .append(literalInitializer)
         .append(visibility)
@@ -1613,7 +1337,6 @@ public final class ClassFieldDtoBuilder implements IBuilderBase<ClassFieldDto> {
     return new ToStringBuilder(this)
         .append("fieldName", this.fieldName)
         .append("fieldType", this.fieldType)
-        .append("fieldTypeImports", this.fieldTypeImports)
         .append("javadoc", this.javadoc)
         .append("literalInitializer", this.literalInitializer)
         .append("visibility", this.visibility)

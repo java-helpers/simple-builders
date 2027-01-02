@@ -41,8 +41,6 @@ import org.javahelpers.codegen.logging.ProcessingLogger;
 import org.javahelpers.codegen.logging.SinkProcessingLogger;
 import org.javahelpers.codegen.model.annotation.AnnotationDtoBuilder;
 import org.javahelpers.codegen.model.annotation.InterfaceName;
-import org.javahelpers.codegen.model.core.ClassFieldDto;
-import org.javahelpers.codegen.model.core.ClassFieldDtoBuilder;
 import org.javahelpers.codegen.model.core.GenerationTargetDto;
 import org.javahelpers.codegen.model.declaration.ClassDeclarationDto;
 import org.javahelpers.codegen.model.declaration.ClassDeclarationDtoBuilder;
@@ -54,9 +52,6 @@ import org.javahelpers.codegen.model.imports.RegularImport;
 import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.javadoc.JavadocCodeBlockDtoBuilder;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
-import org.javahelpers.codegen.model.method.CodeTemplateDto;
-import org.javahelpers.codegen.model.method.CodeTemplateDtoBuilder;
-import org.javahelpers.codegen.model.method.MethodCodeDtoBuilder;
 import org.javahelpers.codegen.model.type.EnumConstantDto;
 import org.javahelpers.codegen.model.type.TypeName;
 import org.javahelpers.codegen.model.type.TypeNameArray;
@@ -123,20 +118,9 @@ class ImportCollectorTest {
   @Test
   void convenienceImportMethodsTraverseWildcardBounds() {
     GenerationTargetDto target = classDef("test", "Target");
-    ClassFieldDto field = new ClassFieldDto();
-    CodeTemplateDto code = new CodeTemplateDto();
     target.addImport(new TypeNameWildcard());
     target.addImport(INSTANT_EXTENDS_WILDCARD);
-    field.addImport(new TypeNameWildcard());
-    field.addImport(INSTANT_EXTENDS_WILDCARD);
-    code.addCodeBlockImport(new TypeNameWildcard());
-    code.addCodeBlockImport(INSTANT_EXTENDS_WILDCARD);
-    String expected =
-        """
-        java.time.Instant""";
-    assertEquals(expected, fqnsText(target.getImports()));
-    assertEquals(expected, fqnsText(field.getFieldTypeImports()));
-    assertEquals(expected, fqnsText(code.getCodeBlockImports()));
+    assertEquals("java.time.Instant", fqnsText(target.getImports()));
   }
 
   @Test
@@ -148,36 +132,7 @@ class ImportCollectorTest {
             .importType(new TypeNameWildcard())
             .importType(INSTANT_EXTENDS_WILDCARD)
             .buildTarget();
-    ClassFieldDto field =
-        ClassFieldDtoBuilder.create()
-            .fieldName("value")
-            .fieldType(String.class)
-            .fieldTypeImport(new TypeNameWildcard())
-            .fieldTypeImport(INSTANT_EXTENDS_WILDCARD)
-            .build();
-    CodeTemplateDto code =
-        CodeTemplateDtoBuilder.create()
-            .codeBlockImport(new TypeNameWildcard())
-            .codeBlockImport(INSTANT_EXTENDS_WILDCARD)
-            .build();
-    var methodCode =
-        MethodCodeDtoBuilder.create()
-            .codeBlockImport(new TypeNameWildcard())
-            .codeBlockImport(INSTANT_EXTENDS_WILDCARD)
-            .build();
-    var javadocCode =
-        JavadocCodeBlockDtoBuilder.create()
-            .codeBlockImport(new TypeNameWildcard())
-            .codeBlockImport(INSTANT_EXTENDS_WILDCARD)
-            .build();
-    String expected =
-        """
-        java.time.Instant""";
-    assertEquals(expected, fqnsText(target.getImports()));
-    assertEquals(expected, fqnsText(field.getFieldTypeImports()));
-    assertEquals(expected, fqnsText(code.getCodeBlockImports()));
-    assertEquals(expected, fqnsText(methodCode.getCodeBlockImports()));
-    assertEquals(expected, fqnsText(javadocCode.getCodeBlockImports()));
+    assertEquals("java.time.Instant", fqnsText(target.getImports()));
   }
 
   @Test
@@ -191,15 +146,8 @@ class ImportCollectorTest {
     TypeName type = new TypeNameArray(listOfWildcard);
     String expected = "java.util.List\njava.io.File";
     GenerationTargetDto target = classDef("test", "Target");
-    ClassFieldDto field =
-        ClassFieldDtoBuilder.create().fieldName("value").fieldType(String.class).build();
-    CodeTemplateDto code = CodeTemplateDtoBuilder.create().build();
     target.addImport(type);
-    field.addImport(type);
-    code.addCodeBlockImport(type);
     assertEquals(expected, fqnsText(target.getImports()));
-    assertEquals(expected, fqnsText(field.getFieldTypeImports()));
-    assertEquals(expected, fqnsText(code.getCodeBlockImports()));
     assertEquals(
         expected,
         fqnsText(
@@ -208,55 +156,14 @@ class ImportCollectorTest {
                 .importType(type)
                 .buildTarget()
                 .getImports()));
-    assertEquals(
-        expected,
-        fqnsText(
-            ClassFieldDtoBuilder.create()
-                .fieldName("value")
-                .fieldType(String.class)
-                .fieldTypeImport(type)
-                .build()
-                .getFieldTypeImports()));
-    assertEquals(
-        expected,
-        fqnsText(
-            CodeTemplateDtoBuilder.create().codeBlockImport(type).build().getCodeBlockImports()));
-    assertEquals(
-        expected,
-        fqnsText(
-            MethodCodeDtoBuilder.create().codeBlockImport(type).build().getCodeBlockImports()));
-    assertEquals(
-        expected,
-        fqnsText(
-            JavadocCodeBlockDtoBuilder.create()
-                .codeBlockImport(type)
-                .build()
-                .getCodeBlockImports()));
   }
 
   @Test
   void importShortcutsRejectNullTypes() {
     GenerationTargetDto target = classDef("test", "Target");
-    ClassFieldDto field =
-        ClassFieldDtoBuilder.create().fieldName("value").fieldType(String.class).build();
-    CodeTemplateDto code = CodeTemplateDtoBuilder.create().build();
     var targetBuilder = ClassDeclarationDtoBuilder.create();
-    var fieldBuilder = ClassFieldDtoBuilder.create();
-    var codeBuilder = CodeTemplateDtoBuilder.create();
-    var methodCodeBuilder = MethodCodeDtoBuilder.create();
-    var javadocCodeBuilder = JavadocCodeBlockDtoBuilder.create();
     assertThrows(IllegalArgumentException.class, () -> target.addImport((TypeName) null));
-    assertThrows(IllegalArgumentException.class, () -> field.addImport((TypeName) null));
-    assertThrows(IllegalArgumentException.class, () -> code.addCodeBlockImport((TypeName) null));
     assertThrows(IllegalArgumentException.class, () -> targetBuilder.importType((TypeName) null));
-    assertThrows(
-        IllegalArgumentException.class, () -> fieldBuilder.fieldTypeImport((TypeName) null));
-    assertThrows(
-        IllegalArgumentException.class, () -> codeBuilder.codeBlockImport((TypeName) null));
-    assertThrows(
-        IllegalArgumentException.class, () -> methodCodeBuilder.codeBlockImport((TypeName) null));
-    assertThrows(
-        IllegalArgumentException.class, () -> javadocCodeBuilder.codeBlockImport((TypeName) null));
   }
 
   @Test
@@ -805,24 +712,24 @@ class ImportCollectorTest {
         ClassDeclarationDtoBuilder.create()
             .packageName("test")
             .name("Target")
-            .method(
-                m ->
-                    m.methodName("use")
-                        .methodCodeDto(
-                            c ->
-                                c.codeFormat("return;")
-                                    .codeBlockImports(
-                                        new RegularImport(java.sql.Date.class),
-                                        new RegularImport(java.util.Date.class))))
+            .field(f -> f.fieldName("when").fieldType(TypeName.of(java.util.Date.class)))
+            .field(f -> f.fieldName("stamp").fieldType(TypeName.of(java.sql.Date.class)))
+            .method(m -> m.methodName("use").methodCodeDto(c -> c.codeFormat("return;")))
+            .importStatement(RegularImport.starImport("java.sql"))
             .buildTarget();
     ImportResolution resolution =
         new ImportCollector(target.getTypeName(), NOOP_LOGGER)
             .collectImports(target)
             .generateImportResolution();
 
+    assertFalse(
+        resolution.isFullyQualified(TypeName.of(java.sql.Date.class)),
+        "the star-covered java.sql.Date binds the simple name through the wildcard");
     assertTrue(
         resolution.isFullyQualified(TypeName.of(java.util.Date.class)),
-        "without a star import of the package the collision loser must be fully qualified");
+        "the star-covered occupant drops the competing auto-detected exact import of"
+            + " java.util.Date, and no star import covers java.util, so it must be fully"
+            + " qualified");
   }
 
   @Test
@@ -897,10 +804,9 @@ class ImportCollectorTest {
                             c ->
                                 c.codeFormat("$first.of:T(); $second.of:T();")
                                     .codeArgumentStaticMethod("first.of", "alpha.FirstFactory.of")
-                                    .codeArgumentStaticMethod("second.of", "beta.SecondFactory.of")
-                                    .codeBlockImport(
-                                        StaticImport.starImport(
-                                            TypeName.parse("alpha.FirstFactory")))))
+                                    .codeArgumentStaticMethod(
+                                        "second.of", "beta.SecondFactory.of")))
+            .importStatement(StaticImport.starImport(TypeName.parse("alpha.FirstFactory")))
             .buildTarget();
 
     // the wildcard import remains effective for raw code blocks; rendering no longer infers
@@ -1030,10 +936,8 @@ class ImportCollectorTest {
                         .methodCodeDto(
                             c ->
                                 c.codeFormat("$first.of:T();")
-                                    .codeArgumentStaticMethod("first.of", "alpha.FirstFactory.of")
-                                    .codeBlockImport(
-                                        StaticImport.starImport(
-                                            TypeName.parse("alpha.FirstFactory")))))
+                                    .codeArgumentStaticMethod("first.of", "alpha.FirstFactory.of")))
+            .importStatement(StaticImport.starImport(TypeName.parse("alpha.FirstFactory")))
             .buildTarget();
     ImportResolution resolution =
         new ImportCollector(new TypeName("test", "Target"), NOOP_LOGGER)
@@ -1052,15 +956,8 @@ class ImportCollectorTest {
         ClassDeclarationDtoBuilder.create()
             .packageName("com.example")
             .name("Dto")
-            .method(
-                m ->
-                    m.methodName("use")
-                        .methodCodeDto(
-                            c ->
-                                c.codeFormat("noop();")
-                                    .codeBlockImport(
-                                        StaticImport.starImport(
-                                            TypeName.parse("beta.SecondFactory")))))
+            .method(m -> m.methodName("use").methodCodeDto(c -> c.codeFormat("noop();")))
+            .importStatement(StaticImport.starImport(TypeName.parse("beta.SecondFactory")))
             .buildTarget();
 
     ImportResolution resolution =
@@ -1093,18 +990,9 @@ class ImportCollectorTest {
         ClassDeclarationDtoBuilder.create()
             .packageName("com.example")
             .name("Dto")
-            .method(
-                m ->
-                    m.methodName("use")
-                        .methodCodeDto(
-                            c ->
-                                c.codeFormat("use();")
-                                    .codeBlockImport(
-                                        StaticImport.starImport(
-                                            TypeName.parse("alpha.FirstFactory")))
-                                    .codeBlockImport(
-                                        StaticImport.starImport(
-                                            TypeName.parse("beta.SecondFactory")))))
+            .method(m -> m.methodName("use").methodCodeDto(c -> c.codeFormat("use();")))
+            .importStatement(StaticImport.starImport(TypeName.parse("alpha.FirstFactory")))
+            .importStatement(StaticImport.starImport(TypeName.parse("beta.SecondFactory")))
             .buildTarget();
     ImportResolution resolution =
         new ImportCollector(new TypeName("test", "Target"), NOOP_LOGGER)

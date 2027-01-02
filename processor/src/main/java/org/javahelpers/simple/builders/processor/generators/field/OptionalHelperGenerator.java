@@ -114,7 +114,7 @@ public class OptionalHelperGenerator implements MethodGenerator {
             field, "Optional.ofNullable(%s)", innerType, builderType, context);
 
     // Add code block import for Optional.ofNullable
-    method.getMethodCodeDto().addCodeBlockImport(Optional.class);
+    method.getCodeBlock().addImport(Optional.class);
 
     // Add example fragment for Optional helper method
     MethodGeneratorUtil.addExampleChainFragment(

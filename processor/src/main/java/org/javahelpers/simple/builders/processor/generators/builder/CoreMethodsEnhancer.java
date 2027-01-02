@@ -278,7 +278,7 @@ public class CoreMethodsEnhancer implements BuilderEnhancer {
                 mc.codeFormat(code.toString())
                     .codeArgument("dtoBaseType", builderDto.getBuildingTargetTypeName())
                     .codeArgument("buildResultType", returnType)
-                    .codeBlockImport(IllegalStateException.class))
+                    .importType(IllegalStateException.class))
         .javadoc(
             j ->
                 j.description("Builds the configured DTO instance.")
