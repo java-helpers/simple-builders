@@ -26,6 +26,7 @@ package org.javahelpers.simple.builders.processor.model.core;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.apache.commons.lang3.StringUtils;
 import org.javahelpers.codegen.enums.AccessModifier;
@@ -35,7 +36,9 @@ import org.javahelpers.codegen.model.core.GenerationTargetDto;
 import org.javahelpers.codegen.model.declaration.ClassDeclarationDto;
 import org.javahelpers.codegen.model.declaration.InterfaceDeclarationDtoBuilder;
 import org.javahelpers.codegen.model.declaration.TypeDeclarationDto;
-import org.javahelpers.codegen.model.expression.ValueExpression;
+import org.javahelpers.codegen.model.imports.ImportStatement;
+import org.javahelpers.codegen.model.imports.RegularImport;
+import org.javahelpers.codegen.model.imports.StaticImport;
 import org.javahelpers.codegen.model.javadoc.JavadocDto;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.method.CodeTemplateDto;
@@ -78,7 +81,7 @@ public class BuilderToGenerationTypeMapper {
       BuilderToGenerationTypeMapper::compareFieldMethods;
 
   private final BuilderConfiguration configuration;
-  private final java.util.function.Consumer<String> errorReporter;
+  private final Consumer<String> errorReporter;
 
   /**
    * Creates a mapper for the given builder configuration.
@@ -97,7 +100,7 @@ public class BuilderToGenerationTypeMapper {
    *     simple-name collisions
    */
   public BuilderToGenerationTypeMapper(
-      BuilderConfiguration configuration, java.util.function.Consumer<String> errorReporter) {
+      BuilderConfiguration configuration, Consumer<String> errorReporter) {
     this.configuration = configuration;
     this.errorReporter = errorReporter;
   }
@@ -244,12 +247,10 @@ public class BuilderToGenerationTypeMapper {
         .build();
   }
 
-  private static String describeImport(
-      org.javahelpers.codegen.model.imports.ImportStatement statement) {
-    if (statement instanceof org.javahelpers.codegen.model.imports.RegularImport regular) {
+  private static String describeImport(ImportStatement statement) {
+    if (statement instanceof RegularImport regular) {
       return regular.getType().getRawQualifiedName();
-    } else if (statement
-        instanceof org.javahelpers.codegen.model.imports.StaticImport staticImport) {
+    } else if (statement instanceof StaticImport staticImport) {
       return staticImport.getType().getRawQualifiedName() + "." + staticImport.getMemberName();
     }
     return statement.toString();
@@ -405,22 +406,22 @@ public class BuilderToGenerationTypeMapper {
    * @return the backing field in the builder domain
    */
   private static FieldDto toBackingField(BuilderFieldDto field) {
-    CodeTemplateDto initializerTemplate = new CodeTemplateDto();
-    initializerTemplate.setCodeFormat("$TrackedValue.unsetValue:T()");
-    initializerTemplate.addArgument(
-        "TrackedValue.unsetValue",
-        new TypeName("org.javahelpers.simple.builders.core.util", "TrackedValue"),
-        "unsetValue");
-    FieldDto backingField = new FieldDto();
-    backingField.setFieldName(field.getFieldNameInBuilder());
-    backingField.setFieldType(
-        new TypeNameGeneric(
-            new TypeName("org.javahelpers.simple.builders.core.util", "TrackedValue"),
-            field.getFieldType()));
-    backingField.setVisibility(AccessModifier.PRIVATE);
-    backingField.setInitializer(ValueExpression.template(initializerTemplate));
-    backingField.setJavaDoc(field.getJavaDoc());
-    return backingField;
+    return FieldDtoBuilder.create()
+        .fieldName(field.getFieldNameInBuilder())
+        .fieldType(
+            new TypeNameGeneric(
+                new TypeName("org.javahelpers.simple.builders.core.util", "TrackedValue"),
+                field.getFieldType()))
+        .visibility(AccessModifier.PRIVATE)
+        .templateInitializer(
+            builder ->
+                builder
+                    .codeFormat("$TrackedValue.unsetValue:T()")
+                    .codeArgumentStaticMethod(
+                        "TrackedValue.unsetValue",
+                        "org.javahelpers.simple.builders.core.util.TrackedValue.unsetValue"))
+        .javaDoc(field.getJavaDoc())
+        .build();
   }
 
   /**
@@ -454,15 +455,13 @@ public class BuilderToGenerationTypeMapper {
       BuilderConstructorDto builderConstructor, BuilderImportsCollector importsCollector) {
     // mapping of the builder-domain constructor into a core constructor happens only here, where
     // the compilation unit is created (issue #580); snippet imports are hoisted collision-aware
-    ConstructorDto constructor =
-        ConstructorDtoBuilder.create()
-            .visibility(builderConstructor.getVisibility())
-            .parameters(builderConstructor.getParameters())
-            .annotations(builderConstructor.getAnnotations())
-            .javadoc(configuration.shouldGenerateJavaDoc() ? builderConstructor.getJavadoc() : null)
-            .build();
-    constructor.setMethodCodeDto(mapCode(builderConstructor.getCodeBlock(), importsCollector));
-    return constructor;
+    return ConstructorDtoBuilder.create()
+        .visibility(builderConstructor.getVisibility())
+        .parameters(builderConstructor.getParameters())
+        .annotations(builderConstructor.getAnnotations())
+        .javadoc(configuration.shouldGenerateJavaDoc() ? builderConstructor.getJavadoc() : null)
+        .methodCodeDto(mapCode(builderConstructor.getCodeBlock(), importsCollector))
+        .build();
   }
 
   /**

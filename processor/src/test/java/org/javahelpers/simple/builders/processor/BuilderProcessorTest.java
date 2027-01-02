@@ -400,7 +400,7 @@ class BuilderProcessorTest {
         "[DEBUG] simple-builders: │  ├─ Finalizing builder definition",
         "[DEBUG] simple-builders: │  │  ├─ Resolving method conflicts",
         "[DEBUG] simple-builders: │  │  │  └─ Resolved: 10 signatures, 0 conflicts, 0 methods removed",
-        "[DEBUG] simple-builders: │  │  └─ Finalized: 5 builder-level methods, 2 constructors",
+        "[DEBUG] simple-builders: │  │  └─ Finalized: 1 builder fields, 5 builder-level methods, 2 constructors",
         "[DEBUG] simple-builders: │  └─ Builder definition extracted: VerboseTestBuilder",
         // Round 1 — code generation
         "[DEBUG] simple-builders: Generating targets for: VerboseTest",

@@ -183,8 +183,10 @@ public class BuilderDefinitionCreator {
     builderDto.setClassAccessModifier(builderDto.getConfiguration().getBuilderAccess());
 
     context.debugEndOperation(
-        "Finalized: %d builder-level methods, %d constructors",
-        builderDto.getMethods().size(), builderDto.getConstructors().size());
+        "Finalized: %d builder fields, %d builder-level methods, %d constructors",
+        builderDto.getAllFieldsForBuilder().size(),
+        builderDto.getMethods().size(),
+        builderDto.getConstructors().size());
   }
 
   /**

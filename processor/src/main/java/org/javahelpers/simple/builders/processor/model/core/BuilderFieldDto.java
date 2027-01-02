@@ -57,6 +57,9 @@ public class BuilderFieldDto implements BuilderFieldDtoBuilder.With {
    */
   private String setterName;
 
+  /** Name of the field as stored in the builder (may be renamed to avoid conflicts). */
+  private String fieldNameInBuilder;
+
   /** Type of field. Containing generic, name of package and class */
   private TypeName fieldType;
 
@@ -183,45 +186,6 @@ public class BuilderFieldDto implements BuilderFieldDtoBuilder.With {
     }
   }
 
-  /** Name of the field as stored in the builder (may be renamed to avoid conflicts). */
-  private String fieldNameInBuilder;
-
-  /**
-   * Getting type of field.
-   *
-   * @return {@code org.javahelpers.codegen.model.type.TypeName} of the field
-   */
-  public TypeName getFieldType() {
-    return fieldType;
-  }
-
-  /**
-   * Setting type of field.
-   *
-   * @param fieldType field of type {@code org.javahelpers.codegen.model.type.TypeName}
-   */
-  public void setFieldType(TypeName fieldType) {
-    this.fieldType = fieldType;
-  }
-
-  /**
-   * Getting Javadoc for the tracked value field in the builder.
-   *
-   * @return the javadoc of the backing field
-   */
-  public JavadocDto getJavaDoc() {
-    return javaDoc;
-  }
-
-  /**
-   * Setting Javadoc for the tracked value field in the builder.
-   *
-   * @param javaDoc the javadoc of the backing field
-   */
-  public void setJavaDoc(JavadocDto javaDoc) {
-    this.javaDoc = javaDoc;
-  }
-
   /**
    * Gets the field name as stored in the builder. This name may be different from the original
    * field name if renaming was required to avoid conflicts with other fields or reserved words.
@@ -239,6 +203,24 @@ public class BuilderFieldDto implements BuilderFieldDtoBuilder.With {
    */
   public void setFieldNameInBuilder(String fieldNameInBuilder) {
     this.fieldNameInBuilder = fieldNameInBuilder;
+  }
+
+  /**
+   * Getting type of field.
+   *
+   * @return {@code org.javahelpers.simple.builders.internal.dtos.Typename} of field
+   */
+  public TypeName getFieldType() {
+    return fieldType;
+  }
+
+  /**
+   * Setting type of field.
+   *
+   * @param fieldType field of type {@code org.javahelpers.simple.builders.internal.dtos.Typename}
+   */
+  public void setFieldType(TypeName fieldType) {
+    this.fieldType = fieldType;
   }
 
   /**
@@ -278,6 +260,24 @@ public class BuilderFieldDto implements BuilderFieldDtoBuilder.With {
    */
   public boolean isRequired() {
     return nonNullable && defaultValue == null;
+  }
+
+  /**
+   * Getting Javadoc for the tracked value field in the builder.
+   *
+   * @return Javadoc or null if none present
+   */
+  public JavadocDto getJavaDoc() {
+    return javaDoc;
+  }
+
+  /**
+   * Setting Javadoc for the tracked value field in the builder.
+   *
+   * @param javaDoc Javadoc
+   */
+  public void setJavaDoc(JavadocDto javaDoc) {
+    this.javaDoc = javaDoc;
   }
 
   /**
