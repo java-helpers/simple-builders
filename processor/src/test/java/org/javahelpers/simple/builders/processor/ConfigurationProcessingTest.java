@@ -256,6 +256,162 @@ class ConfigurationProcessingTest {
     ProcessorAsserts.assertNotContaining(generatedCode, "final class FinalDtoBuilder");
   }
 
+  @Test
+  void customToStringStyleWithInstanceFieldIsUsedInGeneratedToString() throws IOException {
+    JavaFileObject style =
+        ProcessorTestUtils.forSource(
+            """
+            package test;
+            public class VerboseStyle extends org.javahelpers.simple.builders.core.util.BuilderToStringStyle {
+              public static final VerboseStyle INSTANCE = new VerboseStyle();
+            }
+            """);
+    JavaFileObject dto =
+        ProcessorTestUtils.forSource(
+            """
+            package test;
+            import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
+            @SimpleBuilder
+            public class StyleDto {
+              private String name;
+              public String getName() { return name; }
+              public void setName(String name) { this.name = name; }
+            }
+            """);
+    Compilation compilation =
+        ProcessorTestUtils.createCompiler()
+            .withOptions("-Asimplebuilder.toStringStyle=test.VerboseStyle")
+            .compile(style, dto);
+    assertThat(compilation).succeeded();
+    String builder = ProcessorTestUtils.loadGeneratedSource(compilation, "StyleDtoBuilder");
+    assertTrue(
+        builder.contains("new ToStringBuilder(this, VerboseStyle.INSTANCE)"),
+        "generated toString should use the custom style INSTANCE");
+  }
+
+  @Test
+  void customToStringStyleWithConstructorCreatesStaticInstance() throws IOException {
+    JavaFileObject style =
+        ProcessorTestUtils.forSource(
+            """
+            package test;
+            public class CtorStyle extends org.apache.commons.lang3.builder.ToStringStyle {
+              public CtorStyle() {}
+            }
+            """);
+    JavaFileObject dto =
+        ProcessorTestUtils.forSource(
+            """
+            package test;
+            import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
+            @SimpleBuilder
+            public class CtorStyleDto {
+              private String name;
+              public String getName() { return name; }
+              public void setName(String name) { this.name = name; }
+            }
+            """);
+    Compilation compilation =
+        ProcessorTestUtils.createCompiler()
+            .withOptions("-Asimplebuilder.toStringStyle=test.CtorStyle")
+            .compile(style, dto);
+    assertThat(compilation).succeeded();
+    String builder = ProcessorTestUtils.loadGeneratedSource(compilation, "CtorStyleDtoBuilder");
+    assertTrue(
+        builder.contains("TO_STRING_STYLE = new CtorStyle()"),
+        "generated builder should hold a static instance of the style");
+    assertTrue(
+        builder.contains("new ToStringBuilder(this, TO_STRING_STYLE)"),
+        "generated toString should use the static style instance");
+  }
+
+  @Test
+  void unknownToStringStyleClassFailsCompilation() {
+    JavaFileObject dto =
+        ProcessorTestUtils.forSource(
+            """
+            package test;
+            import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
+            @SimpleBuilder
+            public class UnknownStyleDto {
+              private String name;
+              public String getName() { return name; }
+              public void setName(String name) { this.name = name; }
+            }
+            """);
+    Compilation compilation =
+        ProcessorTestUtils.createCompiler()
+            .withOptions("-Asimplebuilder.toStringStyle=test.DoesNotExist")
+            .compile(dto);
+    assertThat(compilation).failed();
+    assertThat(compilation)
+        .hadErrorContaining("toStringStyle class 'test.DoesNotExist' does not exist");
+  }
+
+  @Test
+  void toStringStyleNotExtendingToStringStyleFailsCompilation() {
+    JavaFileObject style =
+        ProcessorTestUtils.forSource(
+            """
+            package test;
+            public class PlainStyle {
+              public static final PlainStyle INSTANCE = new PlainStyle();
+            }
+            """);
+    JavaFileObject dto =
+        ProcessorTestUtils.forSource(
+            """
+            package test;
+            import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
+            @SimpleBuilder
+            public class PlainStyleDto {
+              private String name;
+              public String getName() { return name; }
+              public void setName(String name) { this.name = name; }
+            }
+            """);
+    Compilation compilation =
+        ProcessorTestUtils.createCompiler()
+            .withOptions("-Asimplebuilder.toStringStyle=test.PlainStyle")
+            .compile(style, dto);
+    assertThat(compilation).failed();
+    assertThat(compilation)
+        .hadErrorContaining(
+            "toStringStyle class 'test.PlainStyle' does not extend org.apache.commons.lang3.builder.ToStringStyle");
+  }
+
+  @Test
+  void toStringStyleWithoutAccessibleInstanceFailsCompilation() {
+    JavaFileObject style =
+        ProcessorTestUtils.forSource(
+            """
+            package test;
+            public class HiddenStyle extends org.apache.commons.lang3.builder.ToStringStyle {
+              private HiddenStyle() {}
+            }
+            """);
+    JavaFileObject dto =
+        ProcessorTestUtils.forSource(
+            """
+            package test;
+            import org.javahelpers.simple.builders.core.annotations.SimpleBuilder;
+            @SimpleBuilder
+            public class HiddenStyleDto {
+              private String name;
+              public String getName() { return name; }
+              public void setName(String name) { this.name = name; }
+            }
+            """);
+    Compilation compilation =
+        ProcessorTestUtils.createCompiler()
+            .withOptions("-Asimplebuilder.toStringStyle=test.HiddenStyle")
+            .compile(style, dto);
+    assertThat(compilation).failed();
+    assertThat(compilation)
+        .hadErrorContaining(
+            "toStringStyle class 'test.HiddenStyle' provides neither a public static INSTANCE field of its own type nor a public no-argument constructor");
+  }
+
   private static BuilderConfiguration buildFullyConfigured() {
     return BuilderConfiguration.builder()
         // Field setter generation options

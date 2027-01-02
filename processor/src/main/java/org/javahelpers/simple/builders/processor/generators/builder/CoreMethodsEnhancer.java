@@ -25,8 +25,15 @@ package org.javahelpers.simple.builders.processor.generators.builder;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import javax.lang.model.element.ExecutableElement;
+import javax.lang.model.element.Modifier;
+import javax.lang.model.element.TypeElement;
+import javax.lang.model.element.VariableElement;
+import javax.lang.model.util.ElementFilter;
 import org.javahelpers.codegen.analysis.JavaLangMapper;
 import org.javahelpers.codegen.enums.AccessModifier;
+import org.javahelpers.codegen.model.core.ClassFieldDtoBuilder;
 import org.javahelpers.codegen.model.expression.ValueExpression;
 import org.javahelpers.codegen.model.javadoc.JavadocDtoBuilder;
 import org.javahelpers.codegen.model.type.TypeName;
@@ -90,6 +97,8 @@ public class CoreMethodsEnhancer implements BuilderEnhancer {
       1200; // After builder methods and conditional, before toString
   private static final int ORDERING_TO_STRING = 2000; // Last, after conditional methods
 
+  private static final String TOSTRING_STYLE_FIELD = "TO_STRING_STYLE";
+
   private static final String ASSERT_HELPER_FIELD_PARAM = "field";
   private static final String ASSERT_HELPER_NAME_PARAM = "fieldName";
 
@@ -115,7 +124,7 @@ public class CoreMethodsEnhancer implements BuilderEnhancer {
     builderDto.addMethod(createMethod);
 
     // Add toString() method
-    BuilderMethodDto toStringMethod = createToStringMethod(builderDto);
+    BuilderMethodDto toStringMethod = createToStringMethod(builderDto, context);
     builderDto.addMethod(toStringMethod);
 
     // Add private static required-field assertion helpers, only the variants actually used
@@ -336,11 +345,30 @@ public class CoreMethodsEnhancer implements BuilderEnhancer {
   }
 
   /** Creates the toString() method. */
-  protected BuilderMethodDto createToStringMethod(BuilderDefinitionDto builderDto) {
+  protected BuilderMethodDto createToStringMethod(
+      BuilderDefinitionDto builderDto, BuilderProcessingContext context) {
     TypeName toStringBuilderType =
         new TypeName("org.apache.commons.lang3.builder", "ToStringBuilder");
     TypeName toStringStyleType =
         new TypeName("org.javahelpers.simple.builders.core.util", "BuilderToStringStyle");
+    String configuredStyle = builderDto.getConfiguration().getToStringStyle();
+    String styleReference = "$toStringStyle:T.INSTANCE";
+    TypeElement styleElement = validateToStringStyle(configuredStyle, context);
+    if (styleElement != null) {
+      String qualifiedStyleName = styleElement.getQualifiedName().toString();
+      toStringStyleType =
+          new TypeName(
+              qualifiedStyleName.substring(0, qualifiedStyleName.lastIndexOf('.')),
+              qualifiedStyleName.substring(qualifiedStyleName.lastIndexOf('.') + 1));
+      if (!hasAccessibleInstanceField(styleElement)) {
+        addToStringStyleInstanceField(builderDto, toStringStyleType);
+        styleReference = TOSTRING_STYLE_FIELD;
+      }
+    }
+    final TypeName toStringStyleTypeFinal = toStringStyleType;
+    final String styleReferenceFinal = styleReference;
+    String javadocDescription =
+        "Returns a string representation of this builder, including only fields that have been set.";
     return BuilderMethodDtoBuilder.create()
         .methodName("toString")
         .returnType(String.class)
@@ -351,17 +379,102 @@ public class CoreMethodsEnhancer implements BuilderEnhancer {
         .methodCodeDto(
             code ->
                 code.codeFormat(
-                        "return new $toStringBuilder:T(this, $toStringStyle:T.INSTANCE)"
+                        "return new $toStringBuilder:T(this, "
+                            + styleReferenceFinal
+                            + ")"
                             + createToStringAppendCalls(builderDto)
                             + "\n        .toString();")
                     .codeArgument("toStringBuilder", toStringBuilderType)
-                    .codeArgument("toStringStyle", toStringStyleType))
+                    .codeArgument("toStringStyle", toStringStyleTypeFinal))
         .javadoc(
-            j ->
-                j.description(
-                        "Returns a string representation of this builder, including only fields that have been set.")
-                    .returns("string representation of the builder"))
+            j -> j.description(javadocDescription).returns("string representation of the builder"))
         .build();
+  }
+
+  /**
+   * Validates the configured {@code toStringStyle} class: it must exist, extend {@code
+   * org.apache.commons.lang3.builder.ToStringStyle} and provide either a {@code public static
+   * INSTANCE} field of its own type or a public no-argument constructor.
+   */
+  private static TypeElement validateToStringStyle(
+      String configuredStyle, BuilderProcessingContext context) {
+    TypeElement styleElement = context.getTypeElement(configuredStyle);
+    if (styleElement == null) {
+      context.error(
+          context.getCurrentTask().element(),
+          "toStringStyle class '%s' does not exist",
+          configuredStyle);
+      return null;
+    }
+    TypeElement apacheStyleElement =
+        context.getTypeElement("org.apache.commons.lang3.builder.ToStringStyle");
+    if (apacheStyleElement == null
+        || !isSubtypeOf(styleElement.asType(), apacheStyleElement.asType(), context)) {
+      context.error(
+          context.getCurrentTask().element(),
+          "toStringStyle class '%s' does not extend org.apache.commons.lang3.builder.ToStringStyle",
+          configuredStyle);
+      return null;
+    }
+    if (!hasAccessibleInstanceField(styleElement) && !hasPublicNoArgConstructor(styleElement)) {
+      context.error(
+          context.getCurrentTask().element(),
+          "toStringStyle class '%s' provides neither a public static INSTANCE field of its own type nor a public no-argument constructor",
+          configuredStyle);
+      return null;
+    }
+    return styleElement;
+  }
+
+  private static boolean isSubtypeOf(
+      javax.lang.model.type.TypeMirror type,
+      javax.lang.model.type.TypeMirror supertype,
+      BuilderProcessingContext context) {
+    if (context.isSameType(context.erasure(type), context.erasure(supertype))) {
+      return true;
+    }
+    for (javax.lang.model.type.TypeMirror directSupertype : context.directSupertypes(type)) {
+      if (isSubtypeOf(directSupertype, supertype, context)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private static boolean hasAccessibleInstanceField(TypeElement styleElement) {
+    for (VariableElement field : ElementFilter.fieldsIn(styleElement.getEnclosedElements())) {
+      if (field.getSimpleName().contentEquals("INSTANCE")
+          && field.getModifiers().containsAll(Set.of(Modifier.PUBLIC, Modifier.STATIC))
+          && field.asType().toString().equals(styleElement.asType().toString())) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private static boolean hasPublicNoArgConstructor(TypeElement styleElement) {
+    for (ExecutableElement constructor :
+        ElementFilter.constructorsIn(styleElement.getEnclosedElements())) {
+      if (constructor.getParameters().isEmpty()
+          && constructor.getModifiers().contains(Modifier.PUBLIC)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private static void addToStringStyleInstanceField(
+      BuilderDefinitionDto builderDto, TypeName styleType) {
+    builderDto.addClassField(
+        ClassFieldDtoBuilder.create()
+            .fieldName(TOSTRING_STYLE_FIELD)
+            .fieldType(styleType)
+            .visibility(AccessModifier.PRIVATE)
+            .isStatic()
+            .isFinal()
+            .literalInitializer("new " + styleType.getSimpleName() + "()")
+            .javadoc(j -> j.description("The shared toString style instance."))
+            .build());
   }
 
   /** Creates the constructor arguments string for the build() method. */

@@ -30,6 +30,11 @@ import org.apache.commons.lang3.builder.ToStringStyle;
  * Custom ToStringStyle for builders that automatically handles TrackedValue fields. This style only
  * includes fields that have been set (TrackedValue.isSet() returns true) and unwraps their values
  * automatically.
+ *
+ * <p>This is the documented base class for custom builder styles configured via {@code
+ * toStringStyle}: it keeps the {@link TrackedValue} unwrapping, and the {@link
+ * #appendUnsetTrackedValue(StringBuffer, String, TrackedValue, Boolean)} hook lets subclasses
+ * decide how unset fields render with a small override.
  */
 public class BuilderToStringStyle extends ToStringStyle {
 
@@ -48,9 +53,35 @@ public class BuilderToStringStyle extends ToStringStyle {
     if (value instanceof TrackedValue<?> trackedValue) {
       if (trackedValue.isSet()) {
         super.append(buffer, fieldName, trackedValue.value(), fullDetail);
+      } else {
+        appendUnsetTrackedValue(buffer, fieldName, trackedValue, fullDetail);
       }
     } else {
       super.append(buffer, fieldName, value, fullDetail);
     }
+  }
+
+  /**
+   * Hook deciding how a {@link TrackedValue} field that has not been set is rendered. The default
+   * skips the field entirely; subclasses may override to render a placeholder instead, e.g.
+   *
+   * <pre>{@code
+   * @Override
+   * protected void appendUnsetTrackedValue(
+   *     StringBuffer buffer, String fieldName, TrackedValue<?> value, Boolean fullDetail) {
+   *   super.append(buffer, fieldName, "<unset>", fullDetail);
+   * }
+   * }</pre>
+   *
+   * to list unset fields with a {@code <unset>} marker.
+   *
+   * @param buffer the buffer to append to
+   * @param fieldName the field name
+   * @param value the unset tracked value
+   * @param fullDetail whether full detail is requested
+   */
+  protected void appendUnsetTrackedValue(
+      StringBuffer buffer, String fieldName, TrackedValue<?> value, Boolean fullDetail) {
+    // default: unset fields are hidden
   }
 }

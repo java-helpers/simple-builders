@@ -121,6 +121,7 @@ public record BuilderConfiguration(
     OptionState generateJacksonModule,
     OptionState generateJavaDoc,
     String jacksonModulePackage,
+    String toStringStyle,
     String packageName,
     PackageScopes builderGenerationPackages,
     PackageScopes builderUsagePackages,
@@ -132,6 +133,9 @@ public record BuilderConfiguration(
     OptionState strict,
     OptionState verbose)
     implements CodegenConfiguration {
+  /** Default toString style of generated builders. */
+  public static final String DEFAULT_TO_STRING_STYLE =
+      "org.javahelpers.simple.builders.core.util.BuilderToStringStyle";
 
   public BuilderConfiguration {
     builderGenerationPackages =
@@ -172,6 +176,7 @@ public record BuilderConfiguration(
           .generateJacksonModule(DISABLED)
           .generateJavaDoc(ENABLED)
           .jacksonModulePackage(null)
+          .toStringStyle(DEFAULT_TO_STRING_STYLE)
           .builderGenerationPackages(PackageScopes.unscoped())
           .builderUsagePackages(PackageScopes.unscoped())
           .usingExistingBuilders(ENABLED)
@@ -302,6 +307,17 @@ public record BuilderConfiguration(
 
   public String getJacksonModulePackage() {
     return jacksonModulePackage;
+  }
+
+  /**
+   * Fully qualified class name of the {@code ToStringStyle} for the generated {@code toString()}.
+   * Defaults to {@link #DEFAULT_TO_STRING_STYLE}, overridable via the compiler option {@code
+   * -Asimplebuilder.toStringStyle}.
+   *
+   * @return the toString style class name
+   */
+  public String getToStringStyle() {
+    return toStringStyle;
   }
 
   /**
@@ -445,6 +461,7 @@ public record BuilderConfiguration(
             mergeOptionState(other.generateJacksonModule, this.generateJacksonModule))
         .generateJavaDoc(mergeOptionState(other.generateJavaDoc, this.generateJavaDoc))
         .jacksonModulePackage(mergeString(other.jacksonModulePackage, this.jacksonModulePackage))
+        .toStringStyle(mergeString(other.toStringStyle, this.toStringStyle))
         .packageName(mergeString(other.packageName, this.packageName))
         .builderGenerationPackages(
             overrideScopes(other.builderGenerationPackages, this.builderGenerationPackages))
@@ -540,6 +557,7 @@ public record BuilderConfiguration(
         .appendValueIfSet("generateJacksonModule", generateJacksonModule)
         .appendValueIfSet("generateJavaDoc", generateJavaDoc)
         .appendIfNotEmpty("jacksonModulePackage", jacksonModulePackage)
+        .appendIfNotEmpty("toStringStyle", toStringStyle)
         .appendIfNotEmpty("packageName", packageName)
         .appendIfNotEmpty("builderGenerationPackages", builderGenerationPackages.toString())
         .appendIfNotEmpty("builderUsagePackages", builderUsagePackages.toString())
@@ -632,6 +650,7 @@ public record BuilderConfiguration(
     private OptionState generateJacksonModule = OptionState.UNSET;
     private OptionState generateJavaDoc = OptionState.UNSET;
     private String jacksonModulePackage = null;
+    private String toStringStyle = null;
     private String packageName = null;
 
     // === Naming ===
@@ -734,6 +753,11 @@ public record BuilderConfiguration(
 
     public Builder jacksonModulePackage(String value) {
       this.jacksonModulePackage = StringUtils.trimToNull(value);
+      return this;
+    }
+
+    public Builder toStringStyle(String value) {
+      this.toStringStyle = StringUtils.trimToNull(value);
       return this;
     }
 
@@ -1054,6 +1078,7 @@ public record BuilderConfiguration(
           generateJacksonModule,
           generateJavaDoc,
           jacksonModulePackage,
+          toStringStyle,
           packageName,
           builderGenerationPackages,
           builderUsagePackages,

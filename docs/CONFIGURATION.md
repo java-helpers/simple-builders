@@ -1192,6 +1192,30 @@ PersonDto dto = mapper.readValue(json, PersonDto.class);
 
 ---
 
+#### `toStringStyle`
+
+**Default**: `org.javahelpers.simple.builders.core.util.BuilderToStringStyle` | **Compiler Option**: `-Asimplebuilder.toStringStyle=com.example.MyStyle`
+
+Processor-wide style of the generated `toString()`, as fully qualified class name of a [`org.apache.commons.lang3.builder.ToStringStyle`](https://commons.apache.org/proper/commons-lang/apidocs/org/apache/commons/lang3/builder/ToStringStyle.html) subclass with a `public static INSTANCE` field of its own type or a public no-argument constructor (compile error otherwise). Extend `BuilderToStringStyle` to keep the `TrackedValue` unwrapping; its `appendUnsetTrackedValue` hook decides how unset fields render.
+
+**Example subclass** keeping the `TrackedValue` unwrapping but listing unset fields:
+```java
+public class VerboseBuilderStyle extends BuilderToStringStyle {
+  public static final VerboseBuilderStyle INSTANCE = new VerboseBuilderStyle();
+
+  @Override
+  protected void appendUnsetTrackedValue(
+      StringBuffer buffer, String fieldName, TrackedValue<?> value, Boolean fullDetail) {
+    super.append(buffer, fieldName, "<unset>", fullDetail);
+  }
+}
+```
+
+**Example**:
+`-Asimplebuilder.toStringStyle=com.example.VerboseBuilderStyle`
+
+---
+
 #### `jacksonModulePackage`
 
 **Default**: `null` (uses package of each processed DTO) | **Compiler Option**: `-Asimplebuilder.jacksonModulePackage=com.your.package`

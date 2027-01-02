@@ -169,6 +169,8 @@ public enum CompilerArgumentsEnum implements CompilerOption {
 
   /** Option for Jackson Module package name. */
   JACKSON_MODULE_PACKAGE("jacksonModulePackage", string(Builder::jacksonModulePackage)),
+  /** Option for the custom ToStringStyle class name of generated builders. */
+  TO_STRING_STYLE("toStringStyle", string(Builder::toStringStyle)),
 
   /**
    * Option for the package generated builders are placed in. Annotation-only: a global {@code
